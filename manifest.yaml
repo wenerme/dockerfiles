@@ -124,8 +124,8 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app
-          app: "5.0.7"
-          revision: 4
+          app: "5.0.10"
+          revision: 0
         track: { apk: pdns, pkgrel: false }
 
   # Node.js runtime from the official musl builds; one variant per maintained major line.
@@ -250,7 +250,7 @@ images:
             context: "oven/bun:${app}-alpine"
         version:
           scheme: app-alpine
-          app: "1.4.4"
+          app: "1.4.5"
           revision: 0
         aliases: ["${app}", "latest"]
         track: { docker: oven/bun, prefix: "1.", suffix: "-alpine" }
@@ -330,15 +330,13 @@ images:
             app: VERSION
             alpine: ALPINE_RELEASE
             revision: REV
-        # Held on the published 3.24.3 build: Alpine 3.24 nginx 1.30.7-r0 conflicts with
-        # nginx-mod-http-acme-0.4.1-r5 (depends on nginx~1.30.6). Return to base.default once rebuilt.
         base:
-          ref: "ghcr.io/wenerme/dockerfiles/base:3.24.3-r0@sha256:3887df43864787b5e65ae5e814cd489abc08fc2f11a67900f4c3a8e10abb2afa"
+          image: base
+          variant: default
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "1.30.6-r0"
-          alpine: "3.24.3"
+          app: "1.30.8-r1"
           revision: 0
         track: { apk: nginx }
 
@@ -377,8 +375,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.3.36-r0"
-          revision: 1
+          app: "8.3.37-r0"
+          revision: 0
         aliases: ["8.3", "8.3-alpine-${alpine}"]
         track: { apk: php83 }
       - name: "8.4"
@@ -395,8 +393,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.4.27-r0"
-          revision: 1
+          app: "8.4.28-r0"
+          revision: 0
         aliases: ["8.4", "8.4-alpine-${alpine}"]
         track: { apk: php84 }
       - name: "8.5"
@@ -413,8 +411,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.5.12-r0"
-          revision: 1
+          app: "8.5.13-r0"
+          revision: 0
         aliases: ["8.5", "8.5-alpine-${alpine}"]
         track: { apk: php85 }
 
@@ -433,7 +431,7 @@ images:
           context: "debian:${app}"
         version:
           scheme: app
-          app: "13.7"
+          app: "13.8"
           revision: 0
         aliases: ["13", "trixie", "latest"]
         track: { docker: debian, prefix: "13." }
