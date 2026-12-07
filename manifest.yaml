@@ -145,7 +145,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "26.13.1"
+          app: "26.14.0"
           revision: 0
         aliases: ["26", "${app}", "latest"]
         track: { nodejs: "26" }
@@ -163,7 +163,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "24.22.3"
+          app: "24.23.0"
           revision: 0
         aliases: ["24", "${app}"]
         track: { nodejs: "24" }
@@ -271,7 +271,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "24.22.3"
+          app: "24.23.0"
           revision: 0
         # Node.js LTS line; follows the unofficial musl builds the Dockerfile downloads.
         track: { nodejs: "24" }
@@ -336,7 +336,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "1.30.8-r1"
+          app: "1.30.8-r2"
           revision: 0
         track: { apk: nginx }
 
@@ -376,7 +376,7 @@ images:
         version:
           scheme: app-alpine
           app: "8.3.37-r0"
-          revision: 0
+          revision: 1
         aliases: ["8.3", "8.3-alpine-${alpine}"]
         track: { apk: php83 }
       - name: "8.4"
@@ -394,7 +394,7 @@ images:
         version:
           scheme: app-alpine
           app: "8.4.28-r0"
-          revision: 0
+          revision: 1
         aliases: ["8.4", "8.4-alpine-${alpine}"]
         track: { apk: php84 }
       - name: "8.5"
@@ -412,7 +412,7 @@ images:
         version:
           scheme: app-alpine
           app: "8.5.13-r0"
-          revision: 0
+          revision: 1
         aliases: ["8.5", "8.5-alpine-${alpine}"]
         track: { apk: php85 }
 
