@@ -54,20 +54,20 @@ docker pull wener/php:8.4
 | app workspace | `ghcr.io/wenerme/dockerfiles/app:workspace-3.24.4-r0` | `workspace`<br>`3.24.4-workspace`<br>`3.24-workspace` | 3.24.4 | `app:ssh` | [app](app/) |
 | agent | `ghcr.io/wenerme/dockerfiles/agent:3.24.4-r0` | - | 3.24.4 | `base` | [agent](agent/) |
 | pdns | `ghcr.io/wenerme/dockerfiles/pdns:5.0.10-r0` | - | 3.24.4 | `base` | [pdns](pdns/) |
-| node 26 | `ghcr.io/wenerme/dockerfiles/node:26-26.13.1-alpine-3.24.4-r0` | `26`<br>`26.13.1`<br>`latest` | 3.24.4 | `base` | [node](node/) |
-| node 24 | `ghcr.io/wenerme/dockerfiles/node:24-24.22.3-alpine-3.24.4-r0` | `24`<br>`24.22.3` | 3.24.4 | `base` | [node](node/) |
+| node 26 | `ghcr.io/wenerme/dockerfiles/node:26-26.14.0-alpine-3.24.4-r0` | `26`<br>`26.14.0`<br>`latest` | 3.24.4 | `base` | [node](node/) |
+| node 24 | `ghcr.io/wenerme/dockerfiles/node:24-24.23.0-alpine-3.24.4-r0` | `24`<br>`24.23.0` | 3.24.4 | `base` | [node](node/) |
 | frp | `ghcr.io/wenerme/dockerfiles/frp:0.72.0-alpine-3.24.4-r0` | `0.72.0`<br>`latest` | 3.24.4 | `base` | [frp](frp/) |
 | frpc | `ghcr.io/wenerme/dockerfiles/frpc:0.72.0-alpine-3.24.4-r0` | `0.72.0`<br>`latest` | 3.24.4 | `base` | [frp](frp/) |
 | frps | `ghcr.io/wenerme/dockerfiles/frps:0.72.0-alpine-3.24.4-r0` | `0.72.0`<br>`latest` | 3.24.4 | `base` | [frp](frp/) |
 | bun | `ghcr.io/wenerme/dockerfiles/bun:1.4.5-alpine-3.24.4-r0` | `1.4.5`<br>`latest` | 3.24.4 | `base` | [bun](bun/) |
-| node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.22.3-alpine-3.24.4-r0` | - | 3.24.4 | `base` | [node-builder](node-builder/) |
+| node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.23.0-alpine-3.24.4-r0` | - | 3.24.4 | `base` | [node-builder](node-builder/) |
 | go | `ghcr.io/wenerme/dockerfiles/go:1.26.11-r0-alpine-3.24.4-r0` | `latest` | 3.24.4 | `base` | [go](go/) |
 | go-builder | `ghcr.io/wenerme/dockerfiles/go-builder:1.26.11-r0-alpine-3.24.4-r0` | - | 3.24.4 | `go` | [go-builder](go-builder/) |
-| nginx | `ghcr.io/wenerme/dockerfiles/nginx:1.30.8-r1-alpine-3.24.4-r0` | - | 3.24.4 | `base` | [nginx](nginx/) |
+| nginx | `ghcr.io/wenerme/dockerfiles/nginx:1.30.8-r2-alpine-3.24.4-r0` | - | 3.24.4 | `base` | [nginx](nginx/) |
 | php 8.2 | `ghcr.io/wenerme/dockerfiles/php:8.2-8.2.26-r0-alpine-3.19.1-r0` | `8.2`<br>`8.2-alpine-3.19.1` | 3.19.1 | `quay.io/wener/nginx:alpine-3.19.1` | [php](php/) |
-| php 8.3 | `ghcr.io/wenerme/dockerfiles/php:8.3-8.3.37-r0-alpine-3.24.4-r0` | `8.3`<br>`8.3-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
-| php 8.4 | `ghcr.io/wenerme/dockerfiles/php:8.4-8.4.28-r0-alpine-3.24.4-r0` | `8.4`<br>`8.4-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
-| php 8.5 | `ghcr.io/wenerme/dockerfiles/php:8.5-8.5.13-r0-alpine-3.24.4-r0` | `8.5`<br>`8.5-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
+| php 8.3 | `ghcr.io/wenerme/dockerfiles/php:8.3-8.3.37-r0-alpine-3.24.4-r1` | `8.3`<br>`8.3-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
+| php 8.4 | `ghcr.io/wenerme/dockerfiles/php:8.4-8.4.28-r0-alpine-3.24.4-r1` | `8.4`<br>`8.4-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
+| php 8.5 | `ghcr.io/wenerme/dockerfiles/php:8.5-8.5.13-r0-alpine-3.24.4-r1` | `8.5`<br>`8.5-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
 | debian | `ghcr.io/wenerme/dockerfiles/debian:13.8-r0` | `13`<br>`trixie`<br>`latest` | - | `docker.io/library/debian:13.8` | [debian](debian/) |
 | debian bookworm | `ghcr.io/wenerme/dockerfiles/debian:bookworm-12.15-r0` | `12`<br>`bookworm` | - | `docker.io/library/debian:12.15` | [debian](debian/) |
 | postgres | `ghcr.io/wenerme/dockerfiles/postgres:18.7-r0` | `18`<br>`18.7`<br>`latest` | - | `docker.io/library/postgres:18.7-alpine3.24` | [postgres](postgres/) |
