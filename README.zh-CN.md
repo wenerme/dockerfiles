@@ -70,7 +70,7 @@ docker pull wener/php:8.4
 | php 8.5 | `ghcr.io/wenerme/dockerfiles/php:8.5-8.5.13-r0-alpine-3.24.4-r0` | `8.5`<br>`8.5-alpine-3.24.4` | 3.24.4 | `nginx` | [php](php/) |
 | debian | `ghcr.io/wenerme/dockerfiles/debian:13.8-r0` | `13`<br>`trixie`<br>`latest` | - | `docker.io/library/debian:13.8` | [debian](debian/) |
 | debian bookworm | `ghcr.io/wenerme/dockerfiles/debian:bookworm-12.15-r0` | `12`<br>`bookworm` | - | `docker.io/library/debian:12.15` | [debian](debian/) |
-| postgres | `ghcr.io/wenerme/dockerfiles/postgres:18.7-r0` | `18`<br>`18.7`<br>`latest` | - | `docker.io/library/postgres:18.7-alpine3.24` | [postgres](postgres/) |
+| postgres | `ghcr.io/wenerme/dockerfiles/postgres:18.7-r1` | `18`<br>`18.7`<br>`latest` | - | `docker.io/library/postgres:18.7-alpine3.24` | [postgres](postgres/) |
 
 ### 其他镜像
 

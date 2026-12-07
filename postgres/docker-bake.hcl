@@ -6,7 +6,7 @@ variable "POSTGRES_VERSION" { default = "18.7" }
 variable "PG_MAJOR" { default = split(".", POSTGRES_VERSION)[0] }
 variable "PG_IMAGE_VERSION" { default = POSTGRES_VERSION }
 variable "PG_ALPINE_VERSION" { default = "3.24" }
-variable "PG_REVISION" { default = "0" }
+variable "PG_REVISION" { default = "1" }
 
 # Source pins: fetched by exact commit.
 variable "WRAPPERS_REPO" { default = "https://github.com/wenerme/wrappers.git" }
@@ -24,18 +24,18 @@ variable "WRAPPERS_OLD_VERSIONS" { default = "0.6.0" }
 variable "PGVECTOR_VERSION" { default = "0.8.7" }
 variable "PG_CRON_VERSION" { default = "1.6.8" }
 variable "PG_TLE_VERSION" { default = "1.5.3" }
-variable "PG_STAT_MONITOR_VERSION" { default = "2.4.0" }
-variable "PGAUDIT_VERSION" { default = "18.0" }
+variable "PG_STAT_MONITOR_VERSION" { default = "2.4.1" }
+variable "PGAUDIT_VERSION" { default = "18.1" }
 variable "PG_HASHIDS_VERSION" { default = "1.2.1" }
 variable "PGSQL_HTTP_VERSION" { default = "1.7.2" }
 variable "PG_NET_VERSION" { default = "0.20.5" }
 variable "PG_REPACK_VERSION" { default = "1.5.3" }
 variable "PG_PARTMAN_VERSION" { default = "5.5.1" }
-variable "PGMQ_VERSION" { default = "1.13.1" }
-variable "TIMESCALEDB_VERSION" { default = "2.32.0" }
-# timescaledb versions of earlier images (18.3-r0: 2.25.2, 18.3-r1: 2.26.1, 18.6-r2: 2.31.0); kept loadable, see the Dockerfile.
+variable "PGMQ_VERSION" { default = "1.13.2" }
+variable "TIMESCALEDB_VERSION" { default = "2.32.2" }
+# Keep versions installed by earlier images loadable, including 2.32.0 from 18.7-r0.
 # Bumping TIMESCALEDB_VERSION: add the previous one here. Likewise WRAPPERS_OLD_VERSIONS for the wrappers crate version.
-variable "TIMESCALEDB_OLD_VERSIONS" { default = "2.25.2 2.26.0 2.26.1 2.31.0" }
+variable "TIMESCALEDB_OLD_VERSIONS" { default = "2.25.2 2.26.0 2.26.1 2.31.0 2.32.0" }
 variable "PGSODIUM_VERSION" { default = "3.1.11" }
 variable "VAULT_VERSION" { default = "0.3.2" }
 
