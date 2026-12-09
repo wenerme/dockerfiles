@@ -65,10 +65,14 @@ RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,targe
     xxd \
     xz \
     yq-go \
-    zip \
-		&& apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij \
-    && apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb \
-    && curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
+    zip; \
+    if [ "$ALPINE_VERSION" = 3.24 ]; then \
+        apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij; \
+        apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb; \
+    else \
+        apk add --no-cache duckdb zellij; \
+    fi; \
+    curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
 
 RUN npm add -g \
     pnpm \
