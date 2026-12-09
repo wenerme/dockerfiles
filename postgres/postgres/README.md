@@ -10,7 +10,7 @@ docker pull wener/postgres:18
 docker pull quay.io/wener/postgres:18
 ```
 
-Tags: `18.7-r0` is immutable; `18.7`, `18` and `latest` move to the newest build.
+Tags: `18.7-r0` and `18.7-r1` are immutable; `18.7`, `18` and `latest` move to the newest build.
 
 ## Included Extensions
 
@@ -19,18 +19,18 @@ Tags: `18.7-r0` is immutable; `18.7`, `18` and `latest` move to the newest build
 | Extension                                                     | Version | Preload | Description                                    |
 |---------------------------------------------------------------|---------|---------|------------------------------------------------|
 | [pgvector](https://github.com/pgvector/pgvector)              | 0.8.7   | No      | Vector similarity search (ivfflat, hnsw)       |
-| [timescaledb](https://github.com/timescale/timescaledb)       | 2.32.0  | Yes     | Time-series data, hypertables, compression     |
+| [timescaledb](https://github.com/timescale/timescaledb)       | 2.32.2  | Yes     | Time-series data, hypertables, compression     |
 | [pg_cron](https://github.com/citusdata/pg_cron)               | 1.6.8   | Yes     | Cron-based job scheduler                       |
 | [pg_partman](https://github.com/pgpartman/pg_partman)         | 5.5.1   | Yes (bgw) | Automated partition management               |
-| [pgmq](https://github.com/pgmq/pgmq)                         | 1.13.1  | No      | Lightweight message queue (like SQS)           |
+| [pgmq](https://github.com/pgmq/pgmq)                         | 1.13.2  | No      | Lightweight message queue (like SQS)           |
 | [pg_tle](https://github.com/aws/pg_tle)                       | 1.5.3   | Yes     | Trusted Language Extensions framework          |
 
 ### Monitoring & Audit
 
 | Extension                                                     | Version | Preload | Description                                    |
 |---------------------------------------------------------------|---------|---------|------------------------------------------------|
-| [pg_stat_monitor](https://github.com/percona/pg_stat_monitor) | 2.4.0   | Yes     | Query performance monitoring                   |
-| [pgaudit](https://github.com/pgaudit/pgaudit)                 | 18.0    | Yes     | Session and object audit logging               |
+| [pg_stat_monitor](https://github.com/percona/pg_stat_monitor) | 2.4.1   | Yes     | Query performance monitoring                   |
+| [pgaudit](https://github.com/pgaudit/pgaudit)                 | 18.1    | Yes     | Session and object audit logging               |
 
 ### Networking & HTTP
 
@@ -133,6 +133,8 @@ volumes:
 ### timescaledb
 
 Requires `shared_preload_libraries = 'timescaledb'`. Must be first in the list for best compatibility.
+
+Before upgrading to [TimescaleDB 2.32.2](https://github.com/timescale/timescaledb/releases/tag/2.32.2), check job ownership: superuser-owned jobs are blocked in databases owned by non-superusers.
 
 ```sql
 CREATE EXTENSION timescaledb;

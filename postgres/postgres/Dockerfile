@@ -176,7 +176,7 @@ RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
 FROM build AS pg_stat_monitor
 
 ARG TARGETARCH
-ARG PG_STAT_MONITOR_VERSION=2.4.0
+ARG PG_STAT_MONITOR_VERSION=2.4.1
 
 RUN git clone --branch ${PG_STAT_MONITOR_VERSION} --depth 1 \
         https://github.com/percona/pg_stat_monitor.git /tmp/pg_stat_monitor
@@ -190,7 +190,7 @@ RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
 FROM build AS pgaudit
 
 ARG TARGETARCH
-ARG PGAUDIT_VERSION=18.0
+ARG PGAUDIT_VERSION=18.1
 
 RUN git clone --branch ${PGAUDIT_VERSION} --depth 1 \
         https://github.com/pgaudit/pgaudit.git /tmp/pgaudit
@@ -274,7 +274,7 @@ RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
 FROM build AS pgmq
 
 ARG TARGETARCH
-ARG PGMQ_VERSION=1.13.1
+ARG PGMQ_VERSION=1.13.2
 
 RUN git clone --branch v${PGMQ_VERSION} --depth 1 \
         https://github.com/pgmq/pgmq.git /tmp/pgmq
@@ -288,7 +288,7 @@ FROM build AS timescaledb
 
 ARG TARGETARCH
 ARG TARGETVARIANT
-ARG TIMESCALEDB_VERSION=2.32.0
+ARG TIMESCALEDB_VERSION=2.32.2
 
 RUN --mount=type=cache,id=apk-pg-build-$TARGETARCH$TARGETVARIANT,sharing=locked,target=/etc/apk/cache \
     apk add dpkg-dev dpkg icu-dev
@@ -316,7 +316,7 @@ RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
 # the loader, control file and the <old>--<new> update scripts come from the current build.
 # When bumping TIMESCALEDB_VERSION, add the previous one here; drop a version only once no
 # database has it installed (SELECT extversion FROM pg_extension WHERE extname = 'timescaledb').
-ARG TIMESCALEDB_OLD_VERSIONS="2.25.2 2.26.0 2.26.1 2.31.0"
+ARG TIMESCALEDB_OLD_VERSIONS="2.25.2 2.26.0 2.26.1 2.31.0 2.32.0"
 RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
     set -eux; \
     ext=/tmp/install/usr/local/share/postgresql/extension; \
