@@ -2,6 +2,7 @@ ARG ALPINE_RELEASE=3.24.3
 
 FROM wener/app:${ALPINE_RELEASE}-ssh
 
+ARG ALPINE_RELEASE
 ARG TARGETARCH
 ARG TARGETVARIANT
 
@@ -66,12 +67,12 @@ RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,targe
     xz \
     yq-go \
     zip; \
-    if [ "$ALPINE_VERSION" = 3.24 ]; then \
-        apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij; \
-        apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb; \
-    else \
-        apk add --no-cache duckdb zellij; \
-    fi; \
+    case "$ALPINE_RELEASE" in \
+        3.24|3.24.*) \
+            apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij; \
+            apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb ;; \
+        *) apk add --no-cache duckdb zellij ;; \
+    esac; \
     curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
 
 RUN npm add -g \
