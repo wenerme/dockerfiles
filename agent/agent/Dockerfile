@@ -1,11 +1,18 @@
 ARG ALPINE_RELEASE=3.24.1
 FROM wener/base:${ALPINE_RELEASE}
 
+ARG ALPINE_RELEASE
 ARG TARGETARCH
 ARG TARGETVARIANT
 ARG REV=0
 
+# npm 12 requires explicit permission to install Claude's native binary.
 RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,target=/etc/apk/cache \
+    set -eu; \
+    case "$ALPINE_RELEASE" in \
+        3.24|3.24.*) set -- ;; \
+        *) set -- --allow-scripts=@anthropic-ai/claude-code ;; \
+    esac; \
     apk add --no-cache \
         bash \
         ca-certificates \
@@ -34,7 +41,7 @@ RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,targe
         uv \
         wget \
         yq-go \
-    && npm add -g \
+    && npm add -g "$@" \
         @anthropic-ai/claude-code \
         @earendil-works/pi-coding-agent \
     && npm cache clean --force \

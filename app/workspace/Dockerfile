@@ -2,6 +2,7 @@ ARG ALPINE_RELEASE=3.24.3
 
 FROM wener/app:${ALPINE_RELEASE}-ssh
 
+ARG ALPINE_RELEASE
 ARG TARGETARCH
 ARG TARGETVARIANT
 
@@ -65,15 +66,26 @@ RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,targe
     xxd \
     xz \
     yq-go \
-    zip \
-		&& apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij \
-    && apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb \
-    && curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
+    zip; \
+    case "$ALPINE_RELEASE" in \
+        3.24|3.24.*) \
+            apk add --upgrade -X https://mirrors.aliyun.com/alpine/edge/community zellij; \
+            apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb ;; \
+        *) apk add --no-cache duckdb zellij ;; \
+    esac; \
+    curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
 
-RUN npm add -g \
+# npm 12 blocks global lifecycle scripts by default. Claude's postinstall
+# replaces its placeholder executable with the packaged native binary.
+RUN set -eu; \
+    case "$ALPINE_RELEASE" in \
+        3.24|3.24.*) set -- ;; \
+        *) set -- --allow-scripts=@anthropic-ai/claude-code ;; \
+    esac; \
+    npm add -g "$@" \
     pnpm \
     yarn \
-    @anthropic-ai/claude-code  \
+    @anthropic-ai/claude-code \
     @earendil-works/pi-coding-agent \
 		&& npm cache clean --force
 
@@ -94,7 +106,12 @@ RUN sh -n /etc/init.d/workspace-setup \
       'sshd_disable_keygen=yes' \
       >> /etc/conf.d/sshd \
     && printf '%s\n' 'rc_cgroup_mode="none"' >> /etc/rc.conf \
-    && rc-update del machine-id sysinit \
+    && for link in /etc/runlevels/*/machine-id; do \
+        if [ -L "$link" ]; then \
+            runlevel=${link%/machine-id}; \
+            rc-update del machine-id "${runlevel##*/}" || exit 1; \
+        fi; \
+    done \
     && rm -f /etc/init.d/acpid /etc/init.d/machine-id /etc/init.d/watchdog \
     && rc-update add workspace-setup sysinit \
     && ssh-keygen -A \

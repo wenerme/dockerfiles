@@ -20,9 +20,9 @@ images:
             revision: REV
         version:
           scheme: alpine
-          alpine: "3.24.4"
+          alpine: "3.25.0"
           revision: 0
-        # Floating tags: latest, patch (3.24.3) and minor (3.24) follow the newest canonical tag.
+        # latest follows base.default; patch and minor aliases stay on their Alpine branch.
         aliases: ["latest", "${alpine}", "${alpine_minor}"]
 
       # OpenRC init on base; parent of the app/ssh/workspace chain.
@@ -118,13 +118,14 @@ images:
             app: VERSION
             alpine: ALPINE_RELEASE
             revision: REV
+        # Alpine 3.25 moves to PowerDNS 5.1, which changes API and Lua update defaults.
         base:
-          image: base
-          variant: default
+          ref: "ghcr.io/wenerme/dockerfiles/base:3.24.4-r0@sha256:c2efdf3ff1b64e5882b56436a4aa174ad1f720b603a7e737def2b668d7247915"
           context: "wener/base:${alpine}"
         version:
           scheme: app
           app: "5.0.10"
+          alpine: "3.24.4"
           revision: 0
         track: { apk: pdns, pkgrel: false }
 
@@ -145,7 +146,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "26.13.1"
+          app: "26.14.0"
           revision: 0
         aliases: ["26", "${app}", "latest"]
         track: { nodejs: "26" }
@@ -163,7 +164,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "24.22.3"
+          app: "24.23.0"
           revision: 0
         aliases: ["24", "${app}"]
         track: { nodejs: "24" }
@@ -271,7 +272,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "24.22.3"
+          app: "24.23.0"
           revision: 0
         # Node.js LTS line; follows the unofficial musl builds the Dockerfile downloads.
         track: { nodejs: "24" }
@@ -287,13 +288,14 @@ images:
             app: GO_PACKAGE_VERSION
             alpine: ALPINE_RELEASE
             revision: REV
+        # Keep the Go 1.26 toolchain and its builder on 3.24 until their own upgrade.
         base:
-          image: base
-          variant: default
+          ref: "ghcr.io/wenerme/dockerfiles/base:3.24.4-r0@sha256:c2efdf3ff1b64e5882b56436a4aa174ad1f720b603a7e737def2b668d7247915"
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
           app: "1.26.11-r0"
+          alpine: "3.24.4"
           revision: 0
         # The APK version ends in -rN, which is reserved for canonical tags, so it cannot be an alias.
         aliases: ["latest"]
@@ -336,7 +338,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "1.30.8-r1"
+          app: "1.30.8-r4"
           revision: 0
         track: { apk: nginx }
 
