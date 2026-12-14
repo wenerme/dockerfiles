@@ -288,7 +288,7 @@ FROM build AS timescaledb
 
 ARG TARGETARCH
 ARG TARGETVARIANT
-ARG TIMESCALEDB_VERSION=2.32.2
+ARG TIMESCALEDB_VERSION=2.32.3
 
 RUN --mount=type=cache,id=apk-pg-build-$TARGETARCH$TARGETVARIANT,sharing=locked,target=/etc/apk/cache \
     apk add dpkg-dev dpkg icu-dev
@@ -314,7 +314,7 @@ RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \
 # timescaledb-<installed>.so, so without it every connection to such a database fails until
 # `ALTER EXTENSION timescaledb UPDATE`. Keep each old version's libraries and install script;
 # the loader, control file and the <old>--<new> update scripts come from the current build.
-# When bumping TIMESCALEDB_VERSION, add the previous one here; drop a version only once no
+# When bumping TIMESCALEDB_VERSION, retain previously published versions; drop one only once no
 # database has it installed (SELECT extversion FROM pg_extension WHERE extname = 'timescaledb').
 ARG TIMESCALEDB_OLD_VERSIONS="2.25.2 2.26.0 2.26.1 2.31.0 2.32.0"
 RUN --mount=type=cache,id=ccache-pgext-$TARGETARCH,target=/root/.ccache \

@@ -32,9 +32,9 @@ variable "PG_NET_VERSION" { default = "0.20.5" }
 variable "PG_REPACK_VERSION" { default = "1.5.3" }
 variable "PG_PARTMAN_VERSION" { default = "5.5.1" }
 variable "PGMQ_VERSION" { default = "1.13.2" }
-variable "TIMESCALEDB_VERSION" { default = "2.32.2" }
+variable "TIMESCALEDB_VERSION" { default = "2.32.3" }
 # Keep versions installed by earlier images loadable, including 2.32.0 from 18.7-r0.
-# Bumping TIMESCALEDB_VERSION: add the previous one here. Likewise WRAPPERS_OLD_VERSIONS for the wrappers crate version.
+# Bumping TIMESCALEDB_VERSION: retain versions that were published. Likewise for WRAPPERS_OLD_VERSIONS.
 variable "TIMESCALEDB_OLD_VERSIONS" { default = "2.25.2 2.26.0 2.26.1 2.31.0 2.32.0" }
 variable "PGSODIUM_VERSION" { default = "3.1.11" }
 variable "VAULT_VERSION" { default = "0.3.2" }
