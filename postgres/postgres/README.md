@@ -10,7 +10,7 @@ docker pull wener/postgres:18
 docker pull quay.io/wener/postgres:18
 ```
 
-Tags: `18.7-r0` is immutable; `18.7`, `18` and `latest` move to the newest build.
+Tags: `18.7-r0` and `18.7-r1` are immutable; `18.7`, `18` and `latest` move to the newest build.
 
 ## Included Extensions
 
@@ -19,18 +19,18 @@ Tags: `18.7-r0` is immutable; `18.7`, `18` and `latest` move to the newest build
 | Extension                                                     | Version | Preload | Description                                    |
 |---------------------------------------------------------------|---------|---------|------------------------------------------------|
 | [pgvector](https://github.com/pgvector/pgvector)              | 0.8.7   | No      | Vector similarity search (ivfflat, hnsw)       |
-| [timescaledb](https://github.com/timescale/timescaledb)       | 2.32.0  | Yes     | Time-series data, hypertables, compression     |
+| [timescaledb](https://github.com/timescale/timescaledb)       | 2.32.3  | Yes     | Time-series data, hypertables, compression     |
 | [pg_cron](https://github.com/citusdata/pg_cron)               | 1.6.8   | Yes     | Cron-based job scheduler                       |
 | [pg_partman](https://github.com/pgpartman/pg_partman)         | 5.5.1   | Yes (bgw) | Automated partition management               |
-| [pgmq](https://github.com/pgmq/pgmq)                         | 1.13.1  | No      | Lightweight message queue (like SQS)           |
+| [pgmq](https://github.com/pgmq/pgmq)                         | 1.13.2  | No      | Lightweight message queue (like SQS)           |
 | [pg_tle](https://github.com/aws/pg_tle)                       | 1.5.3   | Yes     | Trusted Language Extensions framework          |
 
 ### Monitoring & Audit
 
 | Extension                                                     | Version | Preload | Description                                    |
 |---------------------------------------------------------------|---------|---------|------------------------------------------------|
-| [pg_stat_monitor](https://github.com/percona/pg_stat_monitor) | 2.4.0   | Yes     | Query performance monitoring                   |
-| [pgaudit](https://github.com/pgaudit/pgaudit)                 | 18.0    | Yes     | Session and object audit logging               |
+| [pg_stat_monitor](https://github.com/percona/pg_stat_monitor) | 2.4.1   | Yes     | Query performance monitoring                   |
+| [pgaudit](https://github.com/pgaudit/pgaudit)                 | 18.1    | Yes     | Session and object audit logging               |
 
 ### Networking & HTTP
 
@@ -134,6 +134,9 @@ volumes:
 
 Requires `shared_preload_libraries = 'timescaledb'`. Must be first in the list for best compatibility.
 
+Before upgrading, check job ownership: since TimescaleDB 2.32.2, superuser-owned jobs are blocked
+in databases owned by non-superusers.
+
 ```sql
 CREATE EXTENSION timescaledb;
 CREATE TABLE metrics (
@@ -199,16 +202,17 @@ CREATE SERVER clickhouse_svr FOREIGN DATA WRAPPER clickhouse_wrapper
 
 ## Upgrading from earlier images
 
-A data directory created by `18.3-r0` or `18.3-r1` starts on this image without any
+A data directory created by `18.3-r0`, `18.3-r1` or `18.7-r0` starts on this image without any
 `ALTER EXTENSION`, and can still be started on the old image afterwards:
 
-- timescaledb: the libraries of 2.25.2, 2.26.0 and 2.26.1 are kept (the loader opens
+- timescaledb: the libraries of 2.25.2, 2.26.0, 2.26.1, 2.31.0 and 2.32.0 are kept (the loader opens
   `timescaledb-<installed>.so`), so hypertables, compression and continuous aggregates keep working
   on the installed version.
 - wrappers: `wrappers-0.6.0.so` stays loadable.
 - The other extensions' libraries work with their older installed SQL versions.
 
-Update when convenient, timescaledb first and as the first command of a new session:
+When ready, use `psql -X` so `.psqlrc` cannot preload an earlier extension version. Update
+timescaledb first, as the first command in the new session:
 
 ```sql
 ALTER EXTENSION timescaledb UPDATE;
