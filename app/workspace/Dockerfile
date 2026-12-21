@@ -5,6 +5,8 @@ FROM wener/app:${ALPINE_RELEASE}-ssh
 ARG ALPINE_RELEASE
 ARG TARGETARCH
 ARG TARGETVARIANT
+# Keep Bun 1.4 behavior until the 1.5 compatibility changes are reviewed.
+ARG BUN_VERSION=1.4.5
 
 RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,target=/etc/apk/cache set -eux; apk add --no-cache \
     bash \
@@ -73,7 +75,8 @@ RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,targe
             apk add -X https://mirrors.aliyun.com/alpine/edge/community duckdb ;; \
         *) apk add --no-cache duckdb zellij ;; \
     esac; \
-    curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
+    curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s -- "bun-v${BUN_VERSION}"; \
+    test "$(bun --version)" = "$BUN_VERSION"
 
 # npm 12 blocks global lifecycle scripts by default. Claude's postinstall
 # replaces its placeholder executable with the packaged native binary.

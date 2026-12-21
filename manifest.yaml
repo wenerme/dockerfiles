@@ -20,7 +20,7 @@ images:
             revision: REV
         version:
           scheme: alpine
-          alpine: "3.25.0"
+          alpine: "3.25.1"
           revision: 0
         # latest follows base.default; patch and minor aliases stay on their Alpine branch.
         aliases: ["latest", "${alpine}", "${alpine_minor}"]
@@ -89,7 +89,7 @@ images:
           context: "wener/app:${alpine}-ssh"
         version:
           scheme: alpine
-          revision: 1
+          revision: 0
         aliases: ["workspace", "${alpine}-workspace", "${alpine_minor}-workspace"]
   - name: agent
     variants:
@@ -106,7 +106,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: alpine
-          revision: 1
+          revision: 0
 
   - name: pdns
     variants:
@@ -146,7 +146,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: app-alpine
-          app: "26.15.0"
+          app: "26.15.1"
           revision: 0
         aliases: ["26", "${app}", "latest"]
         track: { nodejs: "26" }
@@ -377,8 +377,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.3.37-r0"
-          revision: 1
+          app: "8.3.38-r0"
+          revision: 0
         aliases: ["8.3", "8.3-alpine-${alpine}"]
         track: { apk: php83 }
       - name: "8.4"
@@ -395,8 +395,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.4.28-r0"
-          revision: 1
+          app: "8.4.29-r0"
+          revision: 0
         aliases: ["8.4", "8.4-alpine-${alpine}"]
         track: { apk: php84 }
       - name: "8.5"
@@ -413,8 +413,8 @@ images:
           context: "wener/nginx:alpine-${alpine}"
         version:
           scheme: app-alpine
-          app: "8.5.13-r0"
-          revision: 1
+          app: "8.5.14-r0"
+          revision: 0
         aliases: ["8.5", "8.5-alpine-${alpine}"]
         track: { apk: php85 }
 
