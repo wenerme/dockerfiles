@@ -254,7 +254,29 @@ images:
           app: "1.4.5"
           revision: 0
         aliases: ["${app}", "latest"]
-        track: { docker: oven/bun, prefix: "1.", suffix: "-alpine" }
+        # Keep latest on Bun 1.4 until consumers are ready for the 1.5 behavior changes.
+        track: { docker: oven/bun, prefix: "1.4.", suffix: "-alpine" }
+      - name: "1.5"
+        build:
+          dir: bun
+          target: bun
+          variables:
+            app: VERSION
+            alpine: ALPINE_RELEASE
+            revision: REV
+        base:
+          image: base
+          variant: default
+          context: "wener/base:${alpine}"
+        inputs:
+          - ref: "docker.io/oven/bun:${app}-alpine"
+            context: "oven/bun:${app}-alpine"
+        version:
+          scheme: app-alpine
+          app: "1.5.0"
+          revision: 0
+        aliases: ["1.5", "${app}"]
+        track: { docker: oven/bun, prefix: "1.5.", suffix: "-alpine" }
 
   - name: node-builder
     variants:

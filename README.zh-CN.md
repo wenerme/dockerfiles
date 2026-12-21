@@ -60,6 +60,7 @@ docker pull wener/php:8.4
 | frpc | `ghcr.io/wenerme/dockerfiles/frpc:0.72.1-alpine-3.25.1-r0` | `0.72.1`<br>`latest` | 3.25.1 | `base` | [frp](frp/) |
 | frps | `ghcr.io/wenerme/dockerfiles/frps:0.72.1-alpine-3.25.1-r0` | `0.72.1`<br>`latest` | 3.25.1 | `base` | [frp](frp/) |
 | bun | `ghcr.io/wenerme/dockerfiles/bun:1.4.5-alpine-3.25.1-r0` | `1.4.5`<br>`latest` | 3.25.1 | `base` | [bun](bun/) |
+| bun 1.5 | `ghcr.io/wenerme/dockerfiles/bun:1.5-1.5.0-alpine-3.25.1-r0` | `1.5`<br>`1.5.0` | 3.25.1 | `base` | [bun](bun/) |
 | node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.24.0-alpine-3.25.1-r0` | - | 3.25.1 | `base` | [node-builder](node-builder/) |
 | go | `ghcr.io/wenerme/dockerfiles/go:1.26.12-r0-alpine-3.24.4-r0` | `latest` | 3.24.4 | `ghcr.io/wenerme/dockerfiles/base:3.24.4-r0` | [go](go/) |
 | go-builder | `ghcr.io/wenerme/dockerfiles/go-builder:1.26.12-r0-alpine-3.24.4-r0` | - | 3.24.4 | `go` | [go-builder](go-builder/) |
