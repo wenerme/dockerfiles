@@ -63,7 +63,9 @@ Published to GHCR. Canonical tags are never overwritten; short tags follow the l
 | bun 1.5 | `ghcr.io/wenerme/dockerfiles/bun:1.5-1.5.0-alpine-3.25.1-r0` | `1.5`<br>`1.5.0` | 3.25.1 | `base` | [bun](bun/) |
 | node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.24.0-alpine-3.25.1-r0` | - | 3.25.1 | `base` | [node-builder](node-builder/) |
 | go | `ghcr.io/wenerme/dockerfiles/go:1.26.12-r0-alpine-3.24.4-r0` | `latest` | 3.24.4 | `ghcr.io/wenerme/dockerfiles/base:3.24.4-r0` | [go](go/) |
+| go 1.27 | `ghcr.io/wenerme/dockerfiles/go:1.27-1.27.5-r0-alpine-3.25.1-r0` | `1.27` | 3.25.1 | `ghcr.io/wenerme/dockerfiles/base:3.25.1-r0` | [go](go/) |
 | go-builder | `ghcr.io/wenerme/dockerfiles/go-builder:1.26.12-r0-alpine-3.24.4-r0` | - | 3.24.4 | `go` | [go-builder](go-builder/) |
+| go-builder 1.27 | `ghcr.io/wenerme/dockerfiles/go-builder:1.27-1.27.5-r0-alpine-3.25.1-r0` | `1.27` | 3.25.1 | `go:1.27` | [go-builder](go-builder/) |
 | nginx | `ghcr.io/wenerme/dockerfiles/nginx:1.30.9-r0-alpine-3.25.1-r0` | - | 3.25.1 | `base` | [nginx](nginx/) |
 | php 8.2 | `ghcr.io/wenerme/dockerfiles/php:8.2-8.2.26-r0-alpine-3.19.1-r0` | `8.2`<br>`8.2-alpine-3.19.1` | 3.19.1 | `quay.io/wener/nginx:alpine-3.19.1` | [php](php/) |
 | php 8.3 | `ghcr.io/wenerme/dockerfiles/php:8.3-8.3.38-r0-alpine-3.25.1-r0` | `8.3`<br>`8.3-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |

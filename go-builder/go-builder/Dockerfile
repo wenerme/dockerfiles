@@ -23,7 +23,10 @@ ENV GOPATH=/root/go \
     GOTOOLCHAIN=local \
     CGO_ENABLED=0
 
+ARG UPGRADE_APK=0
 RUN --mount=type=cache,id=apk-${TARGETARCH},sharing=locked,target=/var/cache/apk \
+    set -e; \
+    if [ "$UPGRADE_APK" = 1 ]; then apk upgrade --no-cache; fi; \
     apk add --no-cache \
       bash \
       ca-certificates \
@@ -64,9 +67,11 @@ RUN set -eux; \
     install -m 0755 "${tmpdir}/gotestsum" /usr/local/bin/gotestsum; \
     rm -rf "${tmpdir}"
 
+ARG GO_INSTALL_PROXY
 RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/root/go/pkg/mod \
     set -eux; \
+    export GOPROXY="${GO_INSTALL_PROXY:-$GOPROXY}"; \
     GOBIN=/usr/local/bin go install google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}; \
     GOBIN=/usr/local/bin go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}; \
     GOBIN=/usr/local/bin go install github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v2@${PROTOC_GEN_GO_HTTP_VERSION}; \
