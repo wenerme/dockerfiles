@@ -210,6 +210,32 @@ describe('tracked version update', () => {
 });
 
 describe('revision bump', () => {
+  test('apk-alpine bumps the image revision for an APK repack or base change; only a new Go version resets it', () => {
+    const source = parseManifest(fixture);
+    const builder = source.images.at(-1)!.variants[0];
+    builder.name = '1.27';
+    builder.version = { scheme: 'apk-alpine', app: '1.27.5-r8', revision: 7 };
+    builder.base = { image: 'base', variant: 'default', context: 'wener/base:${alpine}' };
+    builder.retag = { tag: '1.27.5-r7-alpine-3.24.1-r0', digest: `sha256:${'a'.repeat(64)}` };
+    const current = resolveManifest(source).find(({ id }) => id === 'go-builder.1.27')!;
+    expect(current.alpineTag).toBe(builder.retag.tag);
+
+    const repack = planUpdate(source, new Map(), new Map([['go-builder.1.27', { version: '1.27.5-r9' }]]));
+    expect(repack.changes[0].to.tag).toBe('1.27.5-r8');
+    const repacked = resolveManifest(repack.manifest).find(({ id }) => id === current.id)!;
+    expect(repacked.alpineTag).toBe('1.27.5-r8-alpine-3.24.1-r0');
+    expect(repacked.retag?.tag).not.toBe(repacked.alpineTag);
+
+    const rebuiltBase = planRevisionBump(source, ['base.default']);
+    expect(rebuiltBase.changes.find(({ id }) => id === current.id)?.to.tag).toBe('1.27.5-r8');
+    expect(resolveManifest(rebuiltBase.manifest).find(({ id }) => id === current.id)?.alpineTag).toBe('1.27.5-r8-alpine-3.24.1-r1');
+    const newBase = planAlpineUpdate(source, upstream);
+    expect(resolveManifest(newBase.manifest).find(({ id }) => id === current.id)?.alpineTag).toBe('1.27.5-r8-alpine-3.24.2-r0');
+
+    const patched = planUpdate(source, new Map(), new Map([['go-builder.1.27', { version: '1.27.6-r4' }]]));
+    expect(patched.changes[0].to.tag).toBe('1.27.6-r0');
+  });
+
   test('a base content change bumps it and every internal dependent once, not pinned or unrelated variants', () => {
     const plan = planRevisionBump(parseManifest(fixture), ['base']);
     expect(plan.changes.map((change) => [change.id, change.from.tag, change.to.tag, change.reason])).toEqual([

@@ -73,8 +73,9 @@ function renderManifestTable(releases: Release[], locale: ReadmeLocale): string 
       ? `${release.base.image}${release.base.variant && release.base.variant !== 'default' ? `:${release.base.variant}` : ''}`
       : release.base?.ref?.split('@')[0] ?? 'scratch (Alpine minirootfs)';
     const image = release.name === 'default' ? release.image : `${release.image} ${release.name}`;
+    const fixed = [release.ref, ...(release.alpineTag ? [`${release.repository}:${release.alpineTag}`] : [])];
     const aliases = release.aliasTags.length ? release.aliasTags.map((alias) => `\`${alias}\``).join('<br>') : '-';
-    return `| ${image} | \`${release.ref}\` | ${aliases} | ${release.alpine ?? '-'} | \`${base}\` | [${release.build.dir}](${release.build.dir}/) |`;
+    return `| ${image} | ${fixed.map((ref) => `\`${ref}\``).join('<br>')} | ${aliases} | ${release.alpine ?? '-'} | \`${base}\` | [${release.build.dir}](${release.build.dir}/) |`;
   });
   return [
     `### ${text.manifestHeading}`, '', text.manifestDescription, '', text.manifestColumns,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  aliasRefs, anonymousPublication, digestFileName, executionBake, generatedBake, localRef, parseLocalRegistry, parseManifest, parseNamespace, parsePlatforms, planReleases, publishAction, regionEnd, regionStart,
-  registryFailure, replaceReadmeRegion, resolveManifest, selectRelease, validateSelectors, versionVariables, type ImageManifest,
+  anonymousPublication, digestFileName, executionBake, generatedBake, localRef, parseLocalRegistry, parseManifest, parseNamespace, parsePlatforms, planReleases, publishAction, regionEnd, regionStart,
+  registryFailure, releaseTags, replaceReadmeRegion, resolveManifest, selectRelease, tagsToCopy, validateSelectors, versionVariables, type ImageManifest,
 } from './manifest.ts';
 
 function sample(): ImageManifest {
@@ -40,6 +40,40 @@ describe('version and dependency resolution', () => {
     const releases = resolveManifest(manifest);
     expect(selectRelease(releases, 'agent.python').tag).toBe('python-3.24.1-r7');
     expect(() => selectRelease(releases, 'agent')).toThrow('ambiguous');
+  });
+
+  test('apk-alpine keeps the APK, image, and pinned Alpine revisions independent', () => {
+    const manifest = sample();
+    const go = manifest.images[2].variants[0];
+    const builder = manifest.images[3].variants[0];
+    go.name = builder.name = '1.27';
+    go.version = { scheme: 'apk-alpine', app: '1.27.5-r8', alpine: '3.25.1', revision: 2 };
+    go.base = { ref: `ghcr.io/wenerme/dockerfiles/base:3.25.1-r4@sha256:${'a'.repeat(64)}`, context: 'wener/base:${alpine}' };
+    go.aliases = ['1.27'];
+    builder.version = { scheme: 'apk-alpine', app: '1.27.5-r8', revision: 7 };
+    builder.base = { image: 'app', variant: '1.27', context: 'wener/go:${app}' };
+    const releases = resolveManifest(manifest);
+    const toolchain = selectRelease(releases, 'app.1.27');
+    expect(releaseTags(toolchain)).toEqual([
+      { tag: '1.27.5-r2', immutable: true },
+      { tag: '1.27.5-r2-alpine-3.25.1-r4', immutable: true },
+      { tag: '1.27', immutable: false },
+    ]);
+    expect(versionVariables(toolchain)).toMatchObject({ VERSION: '1.27.5-r8', REV: '2' });
+    const tools = selectRelease(releases, 'builder.1.27');
+    expect(tools.alpineTag).toBe('1.27.5-r7-alpine-3.25.1-r4');
+    expect(generatedBake({ target: { builder: {} } }, tools, releases).target!.builder.contexts)
+      .toEqual({ 'wener/go:1.27.5-r8': `docker-image://${toolchain.ref}` });
+
+    manifest.images[2].variants.push({ ...go, name: 'other', version: { ...go.version, app: '1.27.5-r9' }, aliases: [] });
+    expect(() => resolveManifest(manifest)).toThrow('tag collision');
+    manifest.images[2].variants.pop();
+    go.base.ref = `ghcr.io/wenerme/dockerfiles/base:3.25.0-r4@sha256:${'a'.repeat(64)}`;
+    expect(() => resolveManifest(manifest)).toThrow('Alpine base matching 3.25.1');
+    go.base.ref = 'ghcr.io/wenerme/dockerfiles/base:3.25.1-r4';
+    expect(() => resolveManifest(manifest)).toThrow('pin external bases by digest');
+    go.version.app = '1.27.5';
+    expect(() => resolveManifest(manifest)).toThrow('requires an app pin');
   });
 
   test('unknown references, dependency cycles and conflicting inherited versions fail', () => {
@@ -233,11 +267,7 @@ describe('generated artifacts and publication states', () => {
     const releases = resolveManifest(manifest);
     const builder = selectRelease(releases, 'builder');
     expect(builder.aliasTags).toEqual(['5', '5-alpine-3.24.1', '5.0.0', '5-alpine-3.24']);
-    expect(aliasRefs(builder)).toEqual([
-      'ghcr.io/wenerme/dockerfiles/builder:5', 'ghcr.io/wenerme/dockerfiles/builder:5-alpine-3.24.1', 'ghcr.io/wenerme/dockerfiles/builder:5.0.0',
-      'ghcr.io/wenerme/dockerfiles/builder:5-alpine-3.24',
-    ]);
-    expect(aliasRefs(builder, 'localhost:5000')[0]).toBe('localhost:5000/wenerme/dockerfiles/builder:5');
+    expect(releaseTags(builder).filter(({ immutable }) => !immutable).map(({ tag }) => tag)).toEqual(builder.aliasTags);
     expect(selectRelease(releases, 'agent').aliasTags).toEqual([]);
 
     const canonicalLike = sample();
@@ -296,6 +326,20 @@ images:
     expect(() => publishAction({ state: 'inaccessible', detail: 'registry authentication or permission required' })).toThrow('authentication');
     expect(() => publishAction({ state: 'error' })).toThrow('refusing to publish');
     expect(() => publishAction({ state: 'unchecked' })).toThrow('refusing to publish');
+  });
+
+  test('retag preflight permits new fixed names and alias moves, but never replaces a fixed name', () => {
+    const digest = `sha256:${'a'.repeat(64)}`;
+    const other = `sha256:${'b'.repeat(64)}`;
+    const fixed = { ref: 'go:1.27.5-r0-alpine-3.25.1-r0', immutable: true };
+    const alias = { ref: 'go:1.27', immutable: false };
+    expect(tagsToCopy(digest, [
+      { ...fixed, publication: { state: 'missing' } },
+      { ...alias, publication: { state: 'published', digest } },
+    ])).toEqual([fixed.ref]);
+    expect(tagsToCopy(digest, [{ ...alias, publication: { state: 'published', digest: other } }])).toEqual([alias.ref]);
+    expect(() => tagsToCopy(digest, [{ ...fixed, publication: { state: 'published', digest: other } }])).toThrow('immutable tag');
+    expect(() => tagsToCopy(digest, [{ ...fixed, publication: { state: 'inaccessible' } }])).toThrow('inaccessible');
   });
 
   test('platform overrides are validated and deduplicated', () => {
