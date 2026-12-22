@@ -53,7 +53,7 @@ Go 1.27 系列的 `1.27.5-r0` 记录 Go 版本和当前镜像的构建修订；`
 | base openrc | `ghcr.io/wenerme/dockerfiles/base:openrc-3.25.1-r0` | `openrc`<br>`3.25.1-openrc`<br>`3.25-openrc` | 3.25.1 | `base` | [base](base/) |
 | app | `ghcr.io/wenerme/dockerfiles/app:3.25.1-r0` | `latest`<br>`3.25.1`<br>`3.25` | 3.25.1 | `base:openrc` | [app](app/) |
 | app ssh | `ghcr.io/wenerme/dockerfiles/app:ssh-3.25.1-r0` | `ssh`<br>`3.25.1-ssh`<br>`3.25-ssh` | 3.25.1 | `app` | [app](app/) |
-| app workspace | `ghcr.io/wenerme/dockerfiles/app:workspace-3.25.1-r1` | `workspace`<br>`3.25.1-workspace`<br>`3.25-workspace` | 3.25.1 | `app:ssh` | [app](app/) |
+| app workspace | `ghcr.io/wenerme/dockerfiles/app:workspace-3.25.1-r2` | `workspace`<br>`3.25.1-workspace`<br>`3.25-workspace` | 3.25.1 | `app:ssh` | [app](app/) |
 | agent | `ghcr.io/wenerme/dockerfiles/agent:3.25.1-r0` | - | 3.25.1 | `base` | [agent](agent/) |
 | pdns | `ghcr.io/wenerme/dockerfiles/pdns:5.0.10-r0` | - | 3.24.4 | `ghcr.io/wenerme/dockerfiles/base:3.24.4-r0` | [pdns](pdns/) |
 | node 26 | `ghcr.io/wenerme/dockerfiles/node:26-26.15.1-alpine-3.25.1-r0` | `26`<br>`26.15.1`<br>`latest` | 3.25.1 | `base` | [node](node/) |

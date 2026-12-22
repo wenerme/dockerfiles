@@ -5,12 +5,10 @@ FROM wener/app:${ALPINE_RELEASE}-ssh
 ARG ALPINE_RELEASE
 ARG TARGETARCH
 ARG TARGETVARIANT
-# Keep Bun 1.4 behavior until the 1.5 compatibility changes are reviewed.
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 ARG PNPM_VERSION=12.30.1
 ARG YARN_VERSION=1.22.22
-# Keep the existing Claude Code thinking settings compatible.
-ARG CLAUDE_CODE_VERSION=2.1.353
+ARG CLAUDE_CODE_VERSION=2.1.355
 ARG PI_VERSION=1.11.0
 
 RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,target=/etc/apk/cache set -eux; \
