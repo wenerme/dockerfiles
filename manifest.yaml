@@ -322,6 +322,25 @@ images:
         # The APK version ends in -rN, which is reserved for canonical tags, so it cannot be an alias.
         aliases: ["latest"]
         track: { apk: go }
+      - name: "1.27"
+        build:
+          dir: go
+          target: go
+          variables:
+            app: GO_PACKAGE_VERSION
+            alpine: ALPINE_RELEASE
+            revision: REV
+        # Pin the Alpine branch that packages Go 1.27 independently of the rolling base.
+        base:
+          ref: "ghcr.io/wenerme/dockerfiles/base:3.25.1-r0@sha256:4060c88d81e1df54aae4c961b98f6a2d46b347ef7363950ba435ae3ee362e220"
+          context: "wener/base:${alpine}"
+        version:
+          scheme: app-alpine
+          app: "1.27.5-r0"
+          alpine: "3.25.1"
+          revision: 0
+        aliases: ["1.27"]
+        track: { apk: go }
 
   - name: go-builder
     variants:
@@ -342,6 +361,25 @@ images:
           scheme: app-alpine
           app: "1.26.12-r0"
           revision: 0
+        track: { apk: go }
+      - name: "1.27"
+        build:
+          dir: go-builder
+          target: go-builder
+          variables:
+            app: GO_PACKAGE_VERSION
+            alpine: ALPINE_RELEASE
+            revision: REV
+        base:
+          image: go
+          variant: "1.27"
+          context: "wener/go:${app}-alpine-${alpine}"
+          arg: GO_BASE_IMAGE
+        version:
+          scheme: app-alpine
+          app: "1.27.5-r0"
+          revision: 0
+        aliases: ["1.27"]
         track: { apk: go }
 
   - name: nginx
