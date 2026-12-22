@@ -4,7 +4,7 @@ import path from 'node:path';
 import { YAML } from 'bun';
 import { capture, lastErrorLine, run } from './repo.ts';
 
-export type VersionScheme = 'alpine' | 'app' | 'app-alpine';
+export type VersionScheme = 'alpine' | 'app' | 'app-alpine' | 'apk-alpine';
 type VersionField = 'app' | 'alpine' | 'revision';
 export interface Dependency {
   image?: string;
@@ -50,6 +50,8 @@ export interface ManifestVariant {
   /** Moving tags such as "8.4" or "8.4-alpine-${alpine}", repointed to the canonical tag after each publish. */
   aliases?: string[];
   track?: Track;
+  /** Attach new names to an existing image only for this exact Alpine-qualified release. */
+  retag?: { tag: string; digest: string };
 }
 export interface ImageManifest {
   schema: 1;
@@ -67,6 +69,10 @@ export interface Release extends ManifestVariant {
   ref: string;
   /** Resolved alias tags; they never end in -rN, which is reserved for canonical tags. */
   aliasTags: string[];
+  /** apk-alpine only: the actual Alpine base's version and build revision. */
+  alpineBaseTag?: string;
+  /** apk-alpine only: an additional immutable name that includes the Alpine base tag. */
+  alpineTag?: string;
   source: string;
   dependencies: string[];
 }
@@ -119,6 +125,8 @@ const aliasField = /\$\{(?!alpine\}|alpine_minor\}|app\})/;
 const tagPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 const alpineVersion = /^\d+\.\d+\.\d+$/;
 const appVersion = /^[0-9][a-zA-Z0-9_.-]*$/;
+const apkVersion = /^(\d+\.\d+\.\d+)-r\d+$/;
+const sha256Digest = /^sha256:[a-f0-9]{64}$/;
 
 function dependency(value: unknown, label: string): Dependency {
   const item = object(value, label, ['image', 'variant', 'ref', 'context', 'arg']);
@@ -175,7 +183,7 @@ export function parseManifest(source: string): ImageManifest {
     const name = text(image.name, 'image.name', slug);
     const variants = list(image.variants, `${name}.variants`).map((rawVariant): ManifestVariant => {
       const label = `${name}.variant`;
-      const variant = object(rawVariant, label, ['name', 'build', 'version', 'base', 'inputs', 'aliases', 'track']);
+      const variant = object(rawVariant, label, ['name', 'build', 'version', 'base', 'inputs', 'aliases', 'track', 'retag']);
       const build = object(variant.build, `${label}.build`, ['dir', 'target', 'variables', 'prepare', 'native', 'test']);
       const prepare = build.prepare === undefined ? undefined : text(build.prepare, `${label}.build.prepare`, /^[a-z][a-z0-9_-]*$/);
       if (prepare && ['push', 'build', 'load', 'print', 'info'].includes(prepare)) {
@@ -195,7 +203,7 @@ export function parseManifest(source: string): ImageManifest {
       }
       const version = object(variant.version, `${label}.version`, ['scheme', 'app', 'alpine', 'revision']);
       const scheme = text(version.scheme, `${label}.version.scheme`);
-      if (!['alpine', 'app', 'app-alpine'].includes(scheme)) throw new Error(`${label}: invalid version scheme ${scheme}`);
+      if (!['alpine', 'app', 'app-alpine', 'apk-alpine'].includes(scheme)) throw new Error(`${label}: invalid version scheme ${scheme}`);
       if (!Number.isSafeInteger(version.revision) || (version.revision as number) < 0) {
         throw new Error(`${label}.version.revision: expected nonnegative integer`);
       }
@@ -213,6 +221,8 @@ export function parseManifest(source: string): ImageManifest {
       if (build.native !== undefined && typeof build.native !== 'boolean') throw new Error(`${label}.build.native: expected boolean`);
       const test = build.test === undefined ? undefined : text(build.test, `${label}.build.test`, /^[A-Za-z0-9_-][A-Za-z0-9_./-]*\.sh$/);
       if (test && (!build.native || test.split('/').includes('..'))) throw new Error(`${label}.build.test: native builds only, inside build.dir`);
+      const retag = variant.retag === undefined ? undefined : object(variant.retag, `${label}.retag`, ['tag', 'digest']);
+      if (retag && (scheme !== 'apk-alpine' || build.native)) throw new Error(`${label}.retag: non-native apk-alpine releases only`);
       return {
         name: text(variant.name, `${label}.name`, slug),
         build: {
@@ -224,6 +234,10 @@ export function parseManifest(source: string): ImageManifest {
         inputs: (variant.inputs as unknown[] | undefined ?? []).map((item) => dependency(item, `${label}.inputs`)),
         aliases,
         ...(variant.track === undefined ? {} : { track: track(variant.track, `${label}.track`, scheme) }),
+        ...(retag && { retag: {
+          tag: text(retag.tag, `${label}.retag.tag`, /^\d+\.\d+\.\d+-r\d+-alpine-\d+\.\d+\.\d+-r\d+$/),
+          digest: text(retag.digest, `${label}.retag.digest`, sha256Digest),
+        } }),
       };
     });
     return { name, variants };
@@ -261,18 +275,14 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
       visit(dep);
     }
     const baseId = variant.base && internalId(variant.base);
-    const inheritedAlpine = baseId ? resolved.get(baseId)?.alpine : undefined;
+    const parent = baseId ? resolved.get(baseId) : undefined;
+    const inheritedAlpine = parent?.alpine;
     const alpine = variant.version.alpine ?? inheritedAlpine;
     if (variant.version.alpine && inheritedAlpine && variant.version.alpine !== inheritedAlpine) {
       throw new Error(`${id}: Alpine version conflicts with base ${baseId}`);
     }
     if (variant.version.scheme !== 'app' && !alpine) throw new Error(`${id}: missing Alpine version or inheritable base`);
     if (alpine && !variant.build.variables.alpine) throw new Error(`${id}: missing Alpine variable binding`);
-    const identity = variant.version.scheme === 'alpine' ? alpine : variant.version.scheme === 'app'
-      ? variant.version.app : `${variant.version.app}-alpine-${alpine}`;
-    const prefix = variant.name === 'default' ? '' : `${variant.name}-`;
-    const tag = `${prefix}${identity}-r${variant.version.revision}`;
-    if (tag.length > 128) throw new Error(`${id}: tag exceeds 128 characters`);
     const aliasTags = (variant.aliases ?? []).map((template) => {
       const alias = template.replace(/\$\{(alpine_minor|alpine|app)\}/g, (_, field: string) => {
         const value = field === 'app' ? variant.version.app : field === 'alpine_minor' ? alpine?.split('.').slice(0, 2).join('.') : alpine;
@@ -289,9 +299,32 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
       if (!value) throw new Error(`${id}: parent ref ${dep.ref} requires ${field}`);
       return value;
     }) } : dep;
+    const base = variant.base && expandRef(variant.base);
+    const { scheme, app, revision } = variant.version;
+    let tag: string;
+    let alpineBaseTag: string | undefined;
+    let alpineTag: string | undefined;
+    if (scheme === 'apk-alpine') {
+      // app still pins the APK install; the public revision comes only from version.revision.
+      const upstream = apkVersion.exec(app ?? '')?.[1];
+      if (!upstream) throw new Error(`${id}: apk-alpine requires an app pin X.Y.Z-rN`);
+      const externalTag = /:(\d+\.\d+\.\d+-r\d+)@sha256:[a-f0-9]{64}$/.exec(base?.ref ?? '')?.[1];
+      alpineBaseTag = parent?.alpineBaseTag ?? (parent?.version.scheme === 'alpine' ? parent.tag : externalTag);
+      if (!alpineBaseTag || !apkVersion.test(alpineBaseTag) || !alpineBaseTag.startsWith(`${alpine}-r`)) {
+        throw new Error(`${id}: apk-alpine requires a versioned Alpine base matching ${alpine} (pin external bases by digest)`);
+      }
+      tag = `${upstream}-r${revision}`;
+      alpineTag = `${tag}-alpine-${alpineBaseTag}`;
+    } else {
+      const identity = scheme === 'alpine' ? alpine : scheme === 'app' ? app : `${app}-alpine-${alpine}`;
+      const prefix = variant.name === 'default' ? '' : `${variant.name}-`;
+      tag = `${prefix}${identity}-r${revision}`;
+    }
+    if (tag.length > 128 || (alpineTag && alpineTag.length > 128)) throw new Error(`${id}: tag exceeds 128 characters`);
     const release: Release = {
-      ...variant, base: variant.base && expandRef(variant.base), inputs: variant.inputs.map(expandRef),
+      ...variant, base, inputs: variant.inputs.map(expandRef),
       id, alpine, tag, repository, ref: `${repository}:${tag}`, aliasTags, source: manifest.source, dependencies,
+      ...(alpineTag && { alpineBaseTag, alpineTag }),
     };
     resolved.set(id, release);
     visiting.pop();
@@ -299,7 +332,7 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
   };
   for (const id of variants.keys()) visit(id);
   const releases = [...resolved.values()];
-  const refs = releases.flatMap((release) => [release.ref, ...release.aliasTags.map((alias) => `${release.repository}:${alias}`)]);
+  const refs = releases.flatMap((release) => releaseTags(release).map(({ tag }) => `${release.repository}:${tag}`));
   if (new Set(refs).size !== refs.length) throw new Error('canonical or alias tag collision');
   return releases;
 }
@@ -459,12 +492,13 @@ export function localRef(ref: string, registry: string): string {
   return `${registry}${ref.slice(slash)}`;
 }
 
-/** Alias refs of a release in its own repository, or rewritten onto the local verification registry. */
-export function aliasRefs(release: Release, registry?: string): string[] {
-  return release.aliasTags.map((alias) => {
-    const ref = `${release.repository}:${alias}`;
-    return registry ? localRef(ref, registry) : ref;
-  });
+/** Canonical tag, optional immutable Alpine-qualified tag, then moving aliases. */
+export function releaseTags(release: Release): { tag: string; immutable: boolean }[] {
+  return [
+    { tag: release.tag, immutable: true },
+    ...(release.alpineTag ? [{ tag: release.alpineTag, immutable: true }] : []),
+    ...release.aliasTags.map((tag) => ({ tag, immutable: false })),
+  ];
 }
 
 /** Target namespace for copies outside GHCR, e.g. docker.io/wener or quay.io/wener. */
@@ -476,22 +510,32 @@ export function parseNamespace(value: string): string {
 }
 
 export interface TagSync { ref: string; digest: string; action: 'current' | 'updated' | 'would update' }
+export interface TagTarget { ref: string; immutable: boolean }
+
+/** Before writing anything, require every target to be readable or missing and protect fixed names. */
+export function tagsToCopy(digest: string, states: (TagTarget & { publication: Publication })[]): string[] {
+  return states.flatMap(({ ref, immutable, publication }) => {
+    if (publication.state !== 'published' && publication.state !== 'missing') {
+      throw new Error(`${ref}: ${publication.detail ?? `registry state ${publication.state}`}`);
+    }
+    if (publication.digest === digest) return [];
+    if (immutable && publication.state === 'published') {
+      throw new Error(`${ref}: immutable tag points at ${publication.digest}, expected ${digest}`);
+    }
+    return [ref];
+  });
+}
 
 /**
  * Point every target tag at `repository@digest`. Tags already on that digest are left alone.
  * imagetools copies the index unchanged, so targets end up with the same digest; this is verified after writing.
  * Unknown registry state stops the sync instead of overwriting a tag that might be fine.
  */
-export async function syncTags(repository: string, digest: string, targets: string[], write: boolean): Promise<TagSync[]> {
-  const states = await Promise.all(targets.map(async (ref) => ({ ref, publication: await inspectPublication(ref) })));
-  for (const { ref, publication } of states) {
-    if (publication.state !== 'published' && publication.state !== 'missing') {
-      throw new Error(`${ref}: ${publication.detail ?? `registry state ${publication.state}`}`);
-    }
-  }
-  const stale = states.filter((state) => state.publication.digest !== digest).map((state) => state.ref);
+export async function syncTags(repository: string, digest: string, targets: TagTarget[], write: boolean): Promise<TagSync[]> {
+  const states = await Promise.all(targets.map(async (target) => ({ ...target, publication: await inspectPublication(target.ref) })));
+  const stale = tagsToCopy(digest, states);
   if (write && stale.length) {
-    await run(['docker', 'buildx', 'imagetools', 'create', ...stale.flatMap((ref) => ['--tag', ref]), `${repository}@${digest}`], {
+    await run(['docker', 'buildx', 'imagetools', 'create', '--prefer-index=false', ...stale.flatMap((ref) => ['--tag', ref]), `${repository}@${digest}`], {
       timeoutMs: 60 * 60_000,
     });
     for (const ref of stale) {

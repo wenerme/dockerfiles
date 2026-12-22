@@ -335,12 +335,16 @@ images:
           ref: "ghcr.io/wenerme/dockerfiles/base:3.25.1-r0@sha256:4060c88d81e1df54aae4c961b98f6a2d46b347ef7363950ba435ae3ee362e220"
           context: "wener/base:${alpine}"
         version:
-          scheme: app-alpine
+          scheme: apk-alpine
           app: "1.27.5-r0"
           alpine: "3.25.1"
           revision: 0
         aliases: ["1.27"]
         track: { apk: go }
+        # Preserve the original #36 index under the corrected names; future releases build normally.
+        retag:
+          tag: "1.27.5-r0-alpine-3.25.1-r0"
+          digest: "sha256:499423007c1e9e5eb41ccd9dcef7e0465a12f3aaee52c875c42dba1d45e6e84e"
 
   - name: go-builder
     variants:
@@ -376,11 +380,14 @@ images:
           context: "wener/go:${app}-alpine-${alpine}"
           arg: GO_BASE_IMAGE
         version:
-          scheme: app-alpine
+          scheme: apk-alpine
           app: "1.27.5-r0"
           revision: 0
         aliases: ["1.27"]
         track: { apk: go }
+        retag:
+          tag: "1.27.5-r0-alpine-3.25.1-r0"
+          digest: "sha256:108de5f59fd9ab24d5dddaffb34980d7fcf6fc291b68846b4c51b29c160ef9d0"
 
   - name: nginx
     variants:

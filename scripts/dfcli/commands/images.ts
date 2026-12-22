@@ -2,16 +2,28 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Command } from 'commander';
 import {
-  aliasRefs, anonymousPublication, digestFileName, generatedBake, graph, hostPlatform, inspectBake, inspectPublication, loadReleases, localRef,
-  mergeDigests, parseLocalRegistry, parsePlatforms, planReleases, prepareBuild, publishAction, pushBake, testRelease,
-  selectRelease, syncTags, validateSelectors, type Publication, type TagSync,
+  anonymousPublication, digestFileName, generatedBake, graph, hostPlatform, inspectBake, inspectPublication, loadReleases, localRef,
+  mergeDigests, parseLocalRegistry, parsePlatforms, planReleases, prepareBuild, publishAction, pushBake, releaseTags, testRelease,
+  selectRelease, syncTags, validateSelectors, type Publication, type Release,
 } from '../lib/manifest.ts';
 import { commandError, root, sourceRevision } from '../lib/repo.ts';
 
 type ResultRow = { id: string; ref: string; action: string; digest?: string };
 
-const tagRows = (id: string, syncs: TagSync[], prefix = ''): ResultRow[] =>
-  syncs.map((sync) => ({ id, ref: sync.ref, action: `${prefix}${sync.action}`, digest: sync.digest }));
+function tagRequests(release: Release, registry?: string, retag = false) {
+  const repository = registry ? localRef(release.repository, registry) : release.repository;
+  const targets = releaseTags(release).slice(retag ? 0 : 1).map(({ tag, immutable }) => ({
+    ref: `${repository}:${tag}`, immutable: retag || immutable,
+    label: immutable ? (retag ? 'retag' : 'fixed') : 'alias',
+  }));
+  return { repository, targets };
+}
+
+async function syncReleaseTags(release: Release, digest: string, write: boolean, registry?: string, retag = false): Promise<ResultRow[]> {
+  const { repository, targets } = tagRequests(release, registry, retag);
+  const results = await syncTags(repository, digest, targets, write);
+  return results.map((sync, index) => ({ id: release.id, ref: sync.ref, digest: sync.digest, action: `${targets[index].label} ${sync.action}` }));
+}
 
 function printRows(results: ResultRow[]) {
   console.log('ACTION\tVARIANT\tREF');
@@ -123,16 +135,33 @@ export function registerImageCommands(program: Command) {
             continue;
           }
           current = release.id;
+          // Naming migrations reuse the published index, not a new build. A future version or
+          // revision changes alpineTag, so it cannot accidentally reuse this release's digest.
+          if (release.retag && release.retag.tag === release.alpineTag) {
+            const { digest } = release.retag;
+            const ref = `${release.repository}@${digest}`;
+            const source = await inspectPublication(ref);
+            if (source.state !== 'published' || source.digest !== digest) throw new Error(`retag source ${ref} is not readable with the expected digest`);
+            // PR validation only previews copies. Retagging will not move an existing alias either.
+            results.push(...await syncReleaseTags(release, digest, Boolean(options.push), undefined, true));
+            continue;
+          }
           const inspected = await inspectPublication(release.ref);
           const publication = verify ? anonymousPublication(inspected) : inspected;
           if (publishAction(publication) === 'skip') {
             results.push({ id: release.id, ref: release.ref, action: 'skip (published)' });
             // Platform jobs leave aliases to the merge job so parallel runners never race on them.
             if (options.digestDir) continue;
-            // Moving tags follow the published canonical tag; only a real publish writes to GHCR.
-            results.push(...tagRows(release.id,
-              await syncTags(release.repository, publication.digest!, aliasRefs(release), Boolean(options.push)), 'alias '));
+            // Additional names follow the published canonical tag; only a real publish writes to GHCR.
+            results.push(...await syncReleaseTags(release, publication.digest!, Boolean(options.push)));
             continue;
+          }
+          if (release.alpineTag) {
+            const qualified = `${release.repository}:${release.alpineTag}`;
+            const state = await inspectPublication(qualified);
+            if (publishAction(verify ? anonymousPublication(state) : state) === 'skip') {
+              throw new Error(`${qualified} already exists without ${release.ref}; refusing to build another digest`);
+            }
           }
           const source = await inspectBake(root, release);
           if (release.build.native && nativeBuild && !(source.target![release.build.target].platforms ?? []).includes(platforms[0])) {
@@ -150,7 +179,7 @@ export function registerImageCommands(program: Command) {
             console.error(`==> ${release.id}: merging ${wanted.join(', ')} into ${release.ref}`);
             const digest = await mergeDigests(release, digests);
             results.push({ id: release.id, ref: release.ref, action: 'merged', digest });
-            results.push(...tagRows(release.id, await syncTags(release.repository, digest, aliasRefs(release), true), 'alias '));
+            results.push(...await syncReleaseTags(release, digest, true));
             continue;
           }
           const target = verify ? localRef(release.ref, verify) : release.ref;
@@ -159,7 +188,7 @@ export function registerImageCommands(program: Command) {
           });
           if (!options.push && !verify) {
             results.push({ id: release.id, ref: release.ref, action: 'would build' });
-            results.push(...aliasRefs(release).map((ref) => ({ id: release.id, ref, action: 'alias would update' })));
+            results.push(...tagRequests(release).targets.map(({ ref, label }) => ({ id: release.id, ref, action: `${label} would update` })));
             continue;
           }
           console.error(`==> ${release.id}: building ${target}${platforms.length ? ` (${platforms.join(', ')})` : ''}`);
@@ -178,8 +207,7 @@ export function registerImageCommands(program: Command) {
           if (release.build.native) await testRelease(root, release, target);
           if (verify) localRefs.set(release.id, target);
           results.push({ id: release.id, ref: target, action: verify ? 'verified' : 'built', digest: published.digest });
-          const repository = verify ? localRef(release.repository, verify) : release.repository;
-          results.push(...tagRows(release.id, await syncTags(repository, published.digest!, aliasRefs(release, verify), true), 'alias '));
+          results.push(...await syncReleaseTags(release, published.digest!, true, verify));
         }
         current = undefined;
       } catch (error) {

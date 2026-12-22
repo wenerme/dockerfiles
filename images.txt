@@ -45,10 +45,12 @@ bun:1.5.0
 node-builder:24.24.0-alpine-3.25.1-r0
 go:1.26.12-r0-alpine-3.24.4-r0
 go:latest
-go:1.27-1.27.5-r0-alpine-3.25.1-r0
+go:1.27.5-r0
+go:1.27.5-r0-alpine-3.25.1-r0
 go:1.27
 go-builder:1.26.12-r0-alpine-3.24.4-r0
-go-builder:1.27-1.27.5-r0-alpine-3.25.1-r0
+go-builder:1.27.5-r0
+go-builder:1.27.5-r0-alpine-3.25.1-r0
 go-builder:1.27
 nginx:1.30.9-r0-alpine-3.25.1-r0
 php:8.2-8.2.26-r0-alpine-3.19.1-r0

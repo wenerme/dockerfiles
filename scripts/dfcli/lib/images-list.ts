@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Release } from './manifest.ts';
+import { releaseTags, type Release } from './manifest.ts';
 
 export const imageListFile = 'images.txt';
 
-/** One `<image>:<tag>` per line: each managed variant's canonical tag followed by its short tags. */
+/** One `<image>:<tag>` per line: fixed tags followed by moving aliases. */
 export function renderImageList(releases: Release[]): string {
-  return `${releases.flatMap((release) => [release.tag, ...release.aliasTags].map((tag) => `${release.image}:${tag}`)).join('\n')}\n`;
+  return `${releases.flatMap((release) => releaseTags(release).map(({ tag }) => `${release.image}:${tag}`)).join('\n')}\n`;
 }
 
 export function readImageList(root: string): string[] {
