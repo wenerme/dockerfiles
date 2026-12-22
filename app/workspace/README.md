@@ -2,7 +2,7 @@
 
 `wener/app:workspace` 是基于 `wener/app:<alpine>-ssh` 的 Alpine 开发与远程工作区镜像。Dockerfile 中的 APK 清单是系统工具的唯一来源，构建时安装当前 Alpine 仓库可用版本。
 
-镜像包含 Docker CLI/Buildx/Compose、GitHub/GitLab CLI、Go、Node/npm、Bun、Python/uv、SQLite、PostgreSQL/MariaDB 客户端、网络诊断、终端和文件处理工具；额外从 Alpine edge 安装 zellij 与 DuckDB。pnpm、Yarn、Claude Code 和 Pi 通过 npm 全局安装。
+镜像包含 Docker CLI/Buildx/Compose、GitHub/GitLab CLI、Go、Node/npm、Bun、Python/uv、SQLite、PostgreSQL/MariaDB 客户端、网络诊断、终端和文件处理工具。`wener/app:3.25-workspace` 跟随 Alpine 3.25 系列，Zellij 和 DuckDB 来自该系列的稳定仓库；只有旧的 3.24 构建使用 edge。pnpm、Yarn、Claude Code 和 Pi 通过 npm 按 Dockerfile 固定的版本全局安装。
 
 镜像也提供可持久化的远程工作区初始化：
 

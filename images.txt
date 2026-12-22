@@ -14,7 +14,7 @@ app:ssh-3.25.1-r0
 app:ssh
 app:3.25.1-ssh
 app:3.25-ssh
-app:workspace-3.25.1-r0
+app:workspace-3.25.1-r1
 app:workspace
 app:3.25.1-workspace
 app:3.25-workspace
