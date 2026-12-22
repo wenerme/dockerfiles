@@ -7,8 +7,17 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 # Keep Bun 1.4 behavior until the 1.5 compatibility changes are reviewed.
 ARG BUN_VERSION=1.4.5
+ARG PNPM_VERSION=12.30.1
+ARG YARN_VERSION=1.22.22
+# Keep the existing Claude Code thinking settings compatible.
+ARG CLAUDE_CODE_VERSION=2.1.353
+ARG PI_VERSION=1.11.0
 
-RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,target=/etc/apk/cache set -eux; apk add --no-cache \
+RUN --mount=type=cache,id=apk-${TARGETARCH}${TARGETVARIANT},sharing=locked,target=/etc/apk/cache set -eux; \
+    case "$ALPINE_RELEASE" in \
+        3.25|3.25.*) apk upgrade --no-cache apk-tools apk-tools-bash-completion libapk ;; \
+    esac; \
+    apk add --no-cache \
     bash \
     bash-completion \
     bind-tools \
@@ -86,11 +95,16 @@ RUN set -eu; \
         *) set -- --allow-scripts=@anthropic-ai/claude-code ;; \
     esac; \
     npm add -g "$@" \
-    pnpm \
-    yarn \
-    @anthropic-ai/claude-code \
-    @earendil-works/pi-coding-agent \
-		&& npm cache clean --force
+        "pnpm@$PNPM_VERSION" \
+        "yarn@$YARN_VERSION" \
+        "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" \
+        "@earendil-works/pi-coding-agent@$PI_VERSION"; \
+    test "$(pnpm --version)" = "$PNPM_VERSION"; \
+    test "$(yarn --version)" = "$YARN_VERSION"; \
+    claude_version=$(claude --version); \
+    test "${claude_version%% *}" = "$CLAUDE_CODE_VERSION"; \
+    test "$(pi --version)" = "$PI_VERSION"; \
+    npm cache clean --force
 
 COPY rootfs /
 COPY workspace-setup.test.sh /tmp/workspace-setup.test.sh
