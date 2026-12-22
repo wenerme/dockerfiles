@@ -89,7 +89,7 @@ images:
           context: "wener/app:${alpine}-ssh"
         version:
           scheme: alpine
-          revision: 1
+          revision: 2
         aliases: ["workspace", "${alpine}-workspace", "${alpine_minor}-workspace"]
   - name: agent
     variants:
