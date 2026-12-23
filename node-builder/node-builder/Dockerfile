@@ -49,15 +49,22 @@ RUN set -eux; \
       arm64) node_arch="arm64" ;; \
       *) echo "unsupported TARGETARCH=${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
-    curl -fsSLo /tmp/node.tar.xz "${NODE_DOWNLOAD_BASE}/v${VERSION}/node-v${VERSION}-linux-${node_arch}-musl.tar.xz"; \
+    release="${NODE_DOWNLOAD_BASE}/v${VERSION}"; \
+    archive="node-v${VERSION}-linux-${node_arch}-musl.tar.xz"; \
+    curl -fsSLo /tmp/SHASUMS256.txt "${release}/SHASUMS256.txt"; \
+    digest="$(awk -v file="$archive" '$2 == file { if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-f]/) exit 1; print $1; n++ } END { if (n != 1) exit 1 }' /tmp/SHASUMS256.txt)"; \
+    curl -fsSLo /tmp/node.tar.xz "${release}/${archive}"; \
+    printf '%s  /tmp/node.tar.xz\n' "$digest" | sha256sum -c -; \
     tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner; \
-    rm -f /tmp/node.tar.xz; \
-    ln -sf /usr/local/bin/node /usr/local/bin/nodejs
+    rm -f /tmp/node.tar.xz /tmp/SHASUMS256.txt; \
+    ln -sf /usr/local/bin/node /usr/local/bin/nodejs; \
+    test "$(node --version)" = "v${VERSION}"
 
 RUN --mount=type=cache,target=/root/.npm \
     set -eux; \
-    npm install -g \
-      "npm@${NPM_VERSION}" \
+    set --; \
+    if [ "$NPM_VERSION" != bundled ]; then set -- "npm@${NPM_VERSION}"; fi; \
+    npm install -g "$@" \
       "pnpm@${PNPM_VERSION}" \
       "yarn@${YARN_VERSION}" \
       "@biomejs/biome@${BIOME_VERSION}" \

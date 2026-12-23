@@ -4,7 +4,7 @@ import path from 'node:path';
 import { YAML } from 'bun';
 import { capture, lastErrorLine, run } from './repo.ts';
 
-export type VersionScheme = 'alpine' | 'app' | 'app-alpine' | 'apk-alpine';
+export type VersionScheme = 'alpine' | 'app' | 'app-alpine' | 'apk-alpine' | 'versioned' | 'versioned-alpine';
 type VersionField = 'app' | 'alpine' | 'revision';
 export interface Dependency {
   image?: string;
@@ -50,7 +50,7 @@ export interface ManifestVariant {
   /** Moving tags such as "8.4" or "8.4-alpine-${alpine}", repointed to the canonical tag after each publish. */
   aliases?: string[];
   track?: Track;
-  /** Attach new names to an existing image only for this exact Alpine-qualified release. */
+  /** Attach new names to an existing image only for this exact release. */
   retag?: { tag: string; digest: string };
 }
 export interface ImageManifest {
@@ -69,9 +69,9 @@ export interface Release extends ManifestVariant {
   ref: string;
   /** Resolved alias tags; they never end in -rN, which is reserved for canonical tags. */
   aliasTags: string[];
-  /** apk-alpine only: the actual Alpine base's version and build revision. */
+  /** The actual Alpine base's version and build revision, if known. */
   alpineBaseTag?: string;
-  /** apk-alpine only: an additional immutable name that includes the Alpine base tag. */
+  /** An additional immutable name that includes the Alpine base tag. */
   alpineTag?: string;
   source: string;
   dependencies: string[];
@@ -127,6 +127,8 @@ const alpineVersion = /^\d+\.\d+\.\d+$/;
 const appVersion = /^[0-9][a-zA-Z0-9_.-]*$/;
 const apkVersion = /^(\d+\.\d+\.\d+)-r\d+$/;
 const sha256Digest = /^sha256:[a-f0-9]{64}$/;
+const qualifiedVersion = (scheme: VersionScheme) => scheme === 'apk-alpine' || scheme === 'versioned-alpine';
+const versioned = (scheme: VersionScheme) => scheme === 'versioned' || qualifiedVersion(scheme);
 
 function dependency(value: unknown, label: string): Dependency {
   const item = object(value, label, ['image', 'variant', 'ref', 'context', 'arg']);
@@ -202,8 +204,8 @@ export function parseManifest(source: string): ImageManifest {
         throw new Error(`${label}.build.variables: duplicate variable binding`);
       }
       const version = object(variant.version, `${label}.version`, ['scheme', 'app', 'alpine', 'revision']);
-      const scheme = text(version.scheme, `${label}.version.scheme`);
-      if (!['alpine', 'app', 'app-alpine', 'apk-alpine'].includes(scheme)) throw new Error(`${label}: invalid version scheme ${scheme}`);
+      const scheme = text(version.scheme, `${label}.version.scheme`) as VersionScheme;
+      if (!['alpine', 'app', 'app-alpine', 'apk-alpine', 'versioned', 'versioned-alpine'].includes(scheme)) throw new Error(`${label}: invalid version scheme ${scheme}`);
       if (!Number.isSafeInteger(version.revision) || (version.revision as number) < 0) {
         throw new Error(`${label}.version.revision: expected nonnegative integer`);
       }
@@ -222,20 +224,21 @@ export function parseManifest(source: string): ImageManifest {
       const test = build.test === undefined ? undefined : text(build.test, `${label}.build.test`, /^[A-Za-z0-9_-][A-Za-z0-9_./-]*\.sh$/);
       if (test && (!build.native || test.split('/').includes('..'))) throw new Error(`${label}.build.test: native builds only, inside build.dir`);
       const retag = variant.retag === undefined ? undefined : object(variant.retag, `${label}.retag`, ['tag', 'digest']);
-      if (retag && (scheme !== 'apk-alpine' || build.native)) throw new Error(`${label}.retag: non-native apk-alpine releases only`);
+      if (retag && (!versioned(scheme) || build.native)) throw new Error(`${label}.retag: non-native versioned releases only`);
       return {
         name: text(variant.name, `${label}.name`, slug),
         build: {
           dir, target: text(build.target, `${label}.build.target`, /^[a-zA-Z0-9_.-]+$/), variables: bindings, prepare,
           ...(build.native ? { native: true } : {}), ...(test ? { test } : {}),
         },
-        version: { scheme: scheme as VersionScheme, app, alpine, revision: version.revision as number },
+        version: { scheme, app, alpine, revision: version.revision as number },
         base: variant.base === undefined ? undefined : dependency(variant.base, `${label}.base`),
         inputs: (variant.inputs as unknown[] | undefined ?? []).map((item) => dependency(item, `${label}.inputs`)),
         aliases,
         ...(variant.track === undefined ? {} : { track: track(variant.track, `${label}.track`, scheme) }),
         ...(retag && { retag: {
-          tag: text(retag.tag, `${label}.retag.tag`, /^\d+\.\d+\.\d+-r\d+-alpine-\d+\.\d+\.\d+-r\d+$/),
+          tag: text(retag.tag, `${label}.retag.tag`, qualifiedVersion(scheme)
+            ? /^\d+\.\d+\.\d+-r\d+-alpine-\d+\.\d+\.\d+-r\d+$/ : apkVersion),
           digest: text(retag.digest, `${label}.retag.digest`, sha256Digest),
         } }),
       };
@@ -281,7 +284,9 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
     if (variant.version.alpine && inheritedAlpine && variant.version.alpine !== inheritedAlpine) {
       throw new Error(`${id}: Alpine version conflicts with base ${baseId}`);
     }
-    if (variant.version.scheme !== 'app' && !alpine) throw new Error(`${id}: missing Alpine version or inheritable base`);
+    if (variant.version.scheme !== 'app' && variant.version.scheme !== 'versioned' && !alpine) {
+      throw new Error(`${id}: missing Alpine version or inheritable base`);
+    }
     if (alpine && !variant.build.variables.alpine) throw new Error(`${id}: missing Alpine variable binding`);
     const aliasTags = (variant.aliases ?? []).map((template) => {
       const alias = template.replace(/\$\{(alpine_minor|alpine|app)\}/g, (_, field: string) => {
@@ -301,20 +306,22 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
     }) } : dep;
     const base = variant.base && expandRef(variant.base);
     const { scheme, app, revision } = variant.version;
+    const externalTag = /(?:^|\/)base:(\d+\.\d+\.\d+-r\d+)@sha256:[a-f0-9]{64}$/.exec(base?.ref ?? '')?.[1];
+    const alpineBaseTag = parent?.alpineBaseTag ?? externalTag
+      ?? (scheme === 'alpine' && !base && variant.name === 'default' ? `${alpine}-r${revision}` : undefined);
     let tag: string;
-    let alpineBaseTag: string | undefined;
     let alpineTag: string | undefined;
-    if (scheme === 'apk-alpine') {
+    if (versioned(scheme)) {
       // app still pins the APK install; the public revision comes only from version.revision.
-      const upstream = apkVersion.exec(app ?? '')?.[1];
-      if (!upstream) throw new Error(`${id}: apk-alpine requires an app pin X.Y.Z-rN`);
-      const externalTag = /:(\d+\.\d+\.\d+-r\d+)@sha256:[a-f0-9]{64}$/.exec(base?.ref ?? '')?.[1];
-      alpineBaseTag = parent?.alpineBaseTag ?? (parent?.version.scheme === 'alpine' ? parent.tag : externalTag);
-      if (!alpineBaseTag || !apkVersion.test(alpineBaseTag) || !alpineBaseTag.startsWith(`${alpine}-r`)) {
-        throw new Error(`${id}: apk-alpine requires a versioned Alpine base matching ${alpine} (pin external bases by digest)`);
-      }
+      const upstream = apkVersion.exec(app ?? '')?.[1] ?? (scheme !== 'apk-alpine' && alpineVersion.test(app ?? '') ? app : undefined);
+      if (!upstream) throw new Error(`${id}: ${scheme} requires an app pin ${scheme === 'apk-alpine' ? 'X.Y.Z-rN' : 'X.Y.Z or X.Y.Z-rN'}`);
       tag = `${upstream}-r${revision}`;
-      alpineTag = `${tag}-alpine-${alpineBaseTag}`;
+      if (qualifiedVersion(scheme)) {
+        if (!alpineBaseTag || !alpineBaseTag.startsWith(`${alpine}-r`)) {
+          throw new Error(`${id}: ${scheme} requires a versioned Alpine base matching ${alpine} (pin external bases by digest)`);
+        }
+        alpineTag = `${tag}-alpine-${alpineBaseTag}`;
+      }
     } else {
       const identity = scheme === 'alpine' ? alpine : scheme === 'app' ? app : `${app}-alpine-${alpine}`;
       const prefix = variant.name === 'default' ? '' : `${variant.name}-`;
@@ -324,7 +331,7 @@ export function resolveManifest(manifest: ImageManifest): Release[] {
     const release: Release = {
       ...variant, base, inputs: variant.inputs.map(expandRef),
       id, alpine, tag, repository, ref: `${repository}:${tag}`, aliasTags, source: manifest.source, dependencies,
-      ...(alpineTag && { alpineBaseTag, alpineTag }),
+      ...(alpineBaseTag && { alpineBaseTag }), ...(alpineTag && { alpineTag }),
     };
     resolved.set(id, release);
     visiting.pop();

@@ -128,8 +128,8 @@ function "release_tags" {
 	result = concat(tags(name), [
 		"docker.io/wener/${IMAGE_NAME}:${name}-alpine-${alpine}",
 		"quay.io/wener/${IMAGE_NAME}:${name}-alpine-${alpine}",
-		"docker.io/wener/${IMAGE_NAME}:${name}-${version}-alpine-${alpine}-r${revision}",
-		"quay.io/wener/${IMAGE_NAME}:${name}-${version}-alpine-${alpine}-r${revision}",
+		"docker.io/wener/${IMAGE_NAME}:${split("-r", version)[0]}-r${revision}",
+		"quay.io/wener/${IMAGE_NAME}:${split("-r", version)[0]}-r${revision}",
 	])
 }
 
