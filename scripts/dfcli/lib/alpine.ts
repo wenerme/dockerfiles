@@ -92,7 +92,7 @@ export function propagateRevisions(source: ImageManifest, draft: ImageManifest, 
     const reason = release.version.app !== previous.version.app ? `app ${previous.version.app} -> ${release.version.app}`
       : parents.length ? `parent changed: ${parents.join(', ')}`
       : release.alpine !== previous.alpine ? `Alpine ${previous.alpine} -> ${release.alpine}`
-      : release.alpineTag && release.base?.ref !== previous.base?.ref ? 'pinned Alpine base changed'
+      : (release.alpineTag || release.version.scheme === 'versioned') && release.base?.ref !== previous.base?.ref ? 'pinned base changed'
       : seeded.has(release.id) ? 'revision bump' : undefined;
     if (!reason) continue;
     reasons.set(release.id, reason);

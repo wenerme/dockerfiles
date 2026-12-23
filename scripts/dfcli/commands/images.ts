@@ -136,8 +136,8 @@ export function registerImageCommands(program: Command) {
           }
           current = release.id;
           // Naming migrations reuse the published index, not a new build. A future version or
-          // revision changes alpineTag, so it cannot accidentally reuse this release's digest.
-          if (release.retag && release.retag.tag === release.alpineTag) {
+          // revision changes the fixed tags, so it cannot accidentally reuse this release's digest.
+          if (release.retag && release.retag.tag === (release.alpineTag ?? release.tag)) {
             const { digest } = release.retag;
             const ref = `${release.repository}@${digest}`;
             const source = await inspectPublication(ref);

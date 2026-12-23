@@ -24,13 +24,13 @@ docker pull wener/php:8.4
 | 标签 | 含义 | 示例 |
 |---|---|---|
 | `<version>-r<N>` | 完整版本标签：上游版本加构建 revision | `5.0.7-r2` |
-| `<version>-alpine-<alpine>-r<N>` | 同时记录 Alpine 版本的完整版本标签 | `24.17.0-alpine-3.24.2-r1` |
-| `<variant>-<完整版本标签>` | 变体的完整版本标签 | `8.4-8.4.27-r0-alpine-3.24.2-r0` |
-| 短标签 | 跟随最新完整版本标签的移动标签 | `8.4`、`8.4-alpine-3.24.2`、`latest` |
+| `<version>-r<N>-alpine-<alpine>-r<M>` | 同时记录当前镜像与 Alpine 底座修订号的固定标签 | `26.15.1-r1-alpine-3.25.1-r1` |
+| `<flavor>-<version>-r<N>` | 区分不同用途镜像的固定标签 | `workspace-3.25.1-r3` |
+| 别名 | 跟随对应发行线最新构建的移动标签 | `26`、`8.4`、`latest` |
 
 完整版本标签不会被覆盖。需要可复现部署时固定完整版本标签或 digest；需要自动获得更新时使用短标签。版本不变而重新构建时 revision `r<N>` 递增，例如带上 Alpine 安全更新；版本升级后从 `r0` 重新开始。
 
-Go 1.27 系列的 `1.27.5-r0` 记录 Go 版本和当前镜像的构建修订；`1.27.5-r0-alpine-3.25.1-r0` 还记录 Alpine 基础镜像的版本和构建修订。两者都不会被覆盖，`1.27` 跟随该系列的最新构建。
+例如，`node:26.15.1-r1` 和 `node:26.15.1-r1-alpine-3.25.1-r1` 固定到同一制品，`node:26` 跟随发行线更新。历史固定标签仍可用，下表列出当前推荐的标签。
 
 ## 注意事项
 
@@ -56,23 +56,24 @@ Go 1.27 系列的 `1.27.5-r0` 记录 Go 版本和当前镜像的构建修订；`
 | app workspace | `ghcr.io/wenerme/dockerfiles/app:workspace-3.25.1-r3` | `workspace`<br>`3.25.1-workspace`<br>`3.25-workspace` | 3.25.1 | `app:ssh` | [app](app/) |
 | agent | `ghcr.io/wenerme/dockerfiles/agent:3.25.1-r1` | - | 3.25.1 | `base` | [agent](agent/) |
 | pdns | `ghcr.io/wenerme/dockerfiles/pdns:5.0.10-r0` | - | 3.24.4 | `ghcr.io/wenerme/dockerfiles/base:3.24.4-r0` | [pdns](pdns/) |
-| node 26 | `ghcr.io/wenerme/dockerfiles/node:26-26.15.1-alpine-3.25.1-r1` | `26`<br>`26.15.1`<br>`latest` | 3.25.1 | `base` | [node](node/) |
-| node 24 | `ghcr.io/wenerme/dockerfiles/node:24-24.24.0-alpine-3.25.1-r1` | `24`<br>`24.24.0` | 3.25.1 | `base` | [node](node/) |
+| node 26 | `ghcr.io/wenerme/dockerfiles/node:26.15.1-r1`<br>`ghcr.io/wenerme/dockerfiles/node:26.15.1-r1-alpine-3.25.1-r1` | `26`<br>`26.15.1`<br>`latest` | 3.25.1 | `base` | [node](node/) |
+| node 24 | `ghcr.io/wenerme/dockerfiles/node:24.24.0-r1`<br>`ghcr.io/wenerme/dockerfiles/node:24.24.0-r1-alpine-3.25.1-r1` | `24`<br>`24.24.0` | 3.25.1 | `base` | [node](node/) |
 | frp | `ghcr.io/wenerme/dockerfiles/frp:0.72.1-alpine-3.25.1-r1` | `0.72.1`<br>`latest` | 3.25.1 | `base` | [frp](frp/) |
 | frpc | `ghcr.io/wenerme/dockerfiles/frpc:0.72.1-alpine-3.25.1-r1` | `0.72.1`<br>`latest` | 3.25.1 | `base` | [frp](frp/) |
 | frps | `ghcr.io/wenerme/dockerfiles/frps:0.72.1-alpine-3.25.1-r1` | `0.72.1`<br>`latest` | 3.25.1 | `base` | [frp](frp/) |
 | bun | `ghcr.io/wenerme/dockerfiles/bun:1.4.5-alpine-3.25.1-r1` | `1.4.5`<br>`latest` | 3.25.1 | `base` | [bun](bun/) |
-| bun 1.5 | `ghcr.io/wenerme/dockerfiles/bun:1.5-1.5.0-alpine-3.25.1-r1` | `1.5`<br>`1.5.0` | 3.25.1 | `base` | [bun](bun/) |
-| node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.24.0-alpine-3.25.1-r1` | - | 3.25.1 | `base` | [node-builder](node-builder/) |
+| bun 1.5 | `ghcr.io/wenerme/dockerfiles/bun:1.5.0-r1`<br>`ghcr.io/wenerme/dockerfiles/bun:1.5.0-r1-alpine-3.25.1-r1` | `1.5`<br>`1.5.0` | 3.25.1 | `base` | [bun](bun/) |
+| node-builder | `ghcr.io/wenerme/dockerfiles/node-builder:24.24.0-r1`<br>`ghcr.io/wenerme/dockerfiles/node-builder:24.24.0-r1-alpine-3.25.1-r1` | - | 3.25.1 | `base` | [node-builder](node-builder/) |
+| node-builder 26 | `ghcr.io/wenerme/dockerfiles/node-builder:26.15.1-r0`<br>`ghcr.io/wenerme/dockerfiles/node-builder:26.15.1-r0-alpine-3.25.1-r1` | `26` | 3.25.1 | `base` | [node-builder](node-builder/) |
 | go | `ghcr.io/wenerme/dockerfiles/go:1.26.12-r0-alpine-3.24.4-r0` | `latest` | 3.24.4 | `ghcr.io/wenerme/dockerfiles/base:3.24.4-r0` | [go](go/) |
 | go 1.27 | `ghcr.io/wenerme/dockerfiles/go:1.27.5-r0`<br>`ghcr.io/wenerme/dockerfiles/go:1.27.5-r0-alpine-3.25.1-r0` | `1.27` | 3.25.1 | `ghcr.io/wenerme/dockerfiles/base:3.25.1-r0` | [go](go/) |
 | go-builder | `ghcr.io/wenerme/dockerfiles/go-builder:1.26.12-r0-alpine-3.24.4-r0` | - | 3.24.4 | `go` | [go-builder](go-builder/) |
 | go-builder 1.27 | `ghcr.io/wenerme/dockerfiles/go-builder:1.27.5-r0`<br>`ghcr.io/wenerme/dockerfiles/go-builder:1.27.5-r0-alpine-3.25.1-r0` | `1.27` | 3.25.1 | `go:1.27` | [go-builder](go-builder/) |
 | nginx | `ghcr.io/wenerme/dockerfiles/nginx:1.30.9-r0-alpine-3.25.1-r1` | - | 3.25.1 | `base` | [nginx](nginx/) |
-| php 8.2 | `ghcr.io/wenerme/dockerfiles/php:8.2-8.2.26-r0-alpine-3.19.1-r0` | `8.2`<br>`8.2-alpine-3.19.1` | 3.19.1 | `quay.io/wener/nginx:alpine-3.19.1` | [php](php/) |
-| php 8.3 | `ghcr.io/wenerme/dockerfiles/php:8.3-8.3.38-r0-alpine-3.25.1-r1` | `8.3`<br>`8.3-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
-| php 8.4 | `ghcr.io/wenerme/dockerfiles/php:8.4-8.4.29-r0-alpine-3.25.1-r1` | `8.4`<br>`8.4-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
-| php 8.5 | `ghcr.io/wenerme/dockerfiles/php:8.5-8.5.14-r0-alpine-3.25.1-r1` | `8.5`<br>`8.5-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
+| php 8.2 | `ghcr.io/wenerme/dockerfiles/php:8.2.26-r0` | `8.2`<br>`8.2-alpine-3.19.1` | 3.19.1 | `quay.io/wener/nginx:alpine-3.19.1` | [php](php/) |
+| php 8.3 | `ghcr.io/wenerme/dockerfiles/php:8.3.38-r1`<br>`ghcr.io/wenerme/dockerfiles/php:8.3.38-r1-alpine-3.25.1-r1` | `8.3`<br>`8.3-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
+| php 8.4 | `ghcr.io/wenerme/dockerfiles/php:8.4.29-r1`<br>`ghcr.io/wenerme/dockerfiles/php:8.4.29-r1-alpine-3.25.1-r1` | `8.4`<br>`8.4-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
+| php 8.5 | `ghcr.io/wenerme/dockerfiles/php:8.5.14-r1`<br>`ghcr.io/wenerme/dockerfiles/php:8.5.14-r1-alpine-3.25.1-r1` | `8.5`<br>`8.5-alpine-3.25.1` | 3.25.1 | `nginx` | [php](php/) |
 | debian | `ghcr.io/wenerme/dockerfiles/debian:13.8-r0` | `13`<br>`trixie`<br>`latest` | - | `docker.io/library/debian:13.8` | [debian](debian/) |
 | debian bookworm | `ghcr.io/wenerme/dockerfiles/debian:bookworm-12.15-r0` | `12`<br>`bookworm` | - | `docker.io/library/debian:12.15` | [debian](debian/) |
 | postgres | `ghcr.io/wenerme/dockerfiles/postgres:18.7-r0` | `18`<br>`18.7`<br>`latest` | - | `docker.io/library/postgres:18.7-alpine3.24` | [postgres](postgres/) |

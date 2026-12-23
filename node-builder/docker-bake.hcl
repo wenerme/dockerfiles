@@ -1,5 +1,7 @@
 variable "IMAGE_NAME" { default = "node-builder" }
 variable "VERSION" { default = "24.22.1" }
+variable "VERSION_26" { default = "26.15.1" }
+variable "ALPINE_RELEASE_26" { default = "3.25.1" }
 variable "VERSION_MAJOR" { default = split(".", VERSION)[0] }
 variable "VERSION_MAJOR_MINOR" { default = "${split(".", VERSION)[0]}.${split(".", VERSION)[1]}" }
 variable "ALPINE_RELEASE" { default = "3.24.1" }
@@ -17,21 +19,27 @@ group "default" {
   targets = ["node-builder"]
 }
 
-target "base" {
+target "_tools" {
   context    = "node-builder"
   dockerfile = "Dockerfile"
   platforms  = ["linux/amd64", "linux/arm64"]
   pull       = true
   args = {
-    ALPINE_RELEASE    = ALPINE_RELEASE
-    ALPINE_VERSION    = ALPINE_VERSION
-    VERSION           = VERSION
-    NPM_VERSION       = NPM_VERSION
     PNPM_VERSION      = PNPM_VERSION
     YARN_VERSION      = YARN_VERSION
     BIOME_VERSION     = BIOME_VERSION
     BUN_VERSION       = BUN_VERSION
     FULL_ICU_VERSION  = FULL_ICU_VERSION
+  }
+}
+
+target "base" {
+  inherits = ["_tools"]
+  args = {
+    ALPINE_RELEASE = ALPINE_RELEASE
+    ALPINE_VERSION = ALPINE_VERSION
+    VERSION        = VERSION
+    NPM_VERSION    = NPM_VERSION
   }
   contexts = {
     "wener/base:${ALPINE_RELEASE}" = "docker-image://quay.io/wener/base:${ALPINE_RELEASE}"
@@ -41,6 +49,20 @@ target "base" {
 target "node-builder" {
   inherits = ["base"]
   tags     = tags("latest", VERSION, VERSION_MAJOR, VERSION_MAJOR_MINOR, ALPINE_VERSION)
+}
+
+# The manifest supplies release tags and replaces the local base context.
+target "node-builder-26" {
+  inherits = ["_tools"]
+  args = {
+    ALPINE_RELEASE = ALPINE_RELEASE_26
+    ALPINE_VERSION = "${split(".", ALPINE_RELEASE_26)[0]}.${split(".", ALPINE_RELEASE_26)[1]}"
+    VERSION        = VERSION_26
+    NPM_VERSION    = "bundled"
+  }
+  contexts = {
+    "wener/base:${ALPINE_RELEASE_26}" = "docker-image://ghcr.io/wenerme/dockerfiles/base:${ALPINE_RELEASE_26}-r1"
+  }
 }
 
 function "tags" {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { root } from './repo.ts';
 import {
-  anonymousPublication, digestFileName, executionBake, generatedBake, localRef, parseLocalRegistry, parseManifest, parseNamespace, parsePlatforms, planReleases, publishAction, regionEnd, regionStart,
+  anonymousPublication, digestFileName, executionBake, generatedBake, loadReleases, localRef, parseLocalRegistry, parseManifest, parseNamespace, parsePlatforms, planReleases, publishAction, regionEnd, regionStart,
   registryFailure, releaseTags, replaceReadmeRegion, resolveManifest, selectRelease, tagsToCopy, validateSelectors, versionVariables, type ImageManifest,
 } from './manifest.ts';
 
@@ -74,6 +75,33 @@ describe('version and dependency resolution', () => {
     expect(() => resolveManifest(manifest)).toThrow('pin external bases by digest');
     go.version.app = '1.27.5';
     expect(() => resolveManifest(manifest)).toThrow('requires an app pin');
+  });
+
+  test('versioned-alpine uses an upstream version with no release-line prefix and follows the original base', () => {
+    const manifest = sample();
+    const builder = manifest.images[3].variants[0];
+    builder.name = '26';
+    builder.version = { scheme: 'versioned-alpine', app: '26.15.1', revision: 0 };
+    builder.base = { image: 'app', variant: 'default', context: 'wener/app:${alpine}' };
+    const release = selectRelease(resolveManifest(manifest), 'builder.26');
+    expect(release.tag).toBe('26.15.1-r0');
+    expect(release.alpineTag).toBe('26.15.1-r0-alpine-3.24.1-r2');
+
+    // An old pinned nginx image identifies an Alpine release, but not the base build revision.
+    builder.base = { ref: `quay.io/wener/nginx:alpine-3.19.1@sha256:${'a'.repeat(64)}`, context: 'wener/nginx:alpine-${alpine}' };
+    builder.version = { scheme: 'versioned', app: '8.2.26-r5', alpine: '3.19.1', revision: 3 };
+    expect(releaseTags(selectRelease(resolveManifest(manifest), 'builder.26'))).toEqual([{ tag: '8.2.26-r3', immutable: true }]);
+    builder.version.scheme = 'versioned-alpine';
+    expect(() => resolveManifest(manifest)).toThrow('requires a versioned Alpine base matching 3.19.1');
+  });
+
+  test('managed release lines never repeat their numeric version selector in canonical tags', () => {
+    const repeats = loadReleases(root).filter(({ name, tag }) => {
+      if (!/^\d+(?:\.\d+)*$/.test(name) || !tag.startsWith(`${name}-`)) return false;
+      const version = tag.slice(name.length + 1);
+      return version.startsWith(`${name}.`) || version.startsWith(`${name}-`);
+    });
+    expect(repeats.map(({ id, tag }) => `${id}: ${tag}`)).toEqual([]);
   });
 
   test('unknown references, dependency cycles and conflicting inherited versions fail', () => {

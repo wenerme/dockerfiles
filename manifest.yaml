@@ -145,11 +145,14 @@ images:
           variant: default
           context: "wener/base:${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "26.15.1"
           revision: 1
         aliases: ["26", "${app}", "latest"]
         track: { nodejs: "26" }
+        retag:
+          tag: "26.15.1-r1-alpine-3.25.1-r1"
+          digest: "sha256:5e70d9b3b80a85c7005cb92c43a4af5e9e1465d62cb2af97c8e3d739ab1386bc"
       - name: "24"
         build:
           dir: node
@@ -163,11 +166,14 @@ images:
           variant: default
           context: "wener/base:${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "24.24.0"
           revision: 1
         aliases: ["24", "${app}"]
         track: { nodejs: "24" }
+        retag:
+          tag: "24.24.0-r1-alpine-3.25.1-r1"
+          digest: "sha256:b4f709f91a4394d9085a81e9657fc8c4087ccc0a13b901a8c4e9306a709b1d7f"
 
   # frp release binaries; frpc and frps add the default command on top of the same build.
   - name: frp
@@ -272,11 +278,14 @@ images:
           - ref: "docker.io/oven/bun:${app}-alpine"
             context: "oven/bun:${app}-alpine"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "1.5.0"
           revision: 1
         aliases: ["1.5", "${app}"]
         track: { docker: oven/bun, prefix: "1.5.", suffix: "-alpine" }
+        retag:
+          tag: "1.5.0-r1-alpine-3.25.1-r1"
+          digest: "sha256:1dce9b137eb5684648e96e73dfb93366e1dcaabc4a6d585064c21302bc9bcdb1"
 
   - name: node-builder
     variants:
@@ -293,11 +302,32 @@ images:
           variant: default
           context: "wener/base:${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "24.24.0"
           revision: 1
-        # Node.js LTS line; follows the unofficial musl builds the Dockerfile downloads.
+        # Retain the Node 24 line independently of Node 26.
         track: { nodejs: "24" }
+        retag:
+          tag: "24.24.0-r1-alpine-3.25.1-r1"
+          digest: "sha256:b1edf4bb9f33292c997513ec4d0a2a44bea6afb25c2b7b896c0338ea12a923c7"
+      - name: "26"
+        build:
+          dir: node-builder
+          target: node-builder-26
+          variables:
+            app: VERSION_26
+            alpine: ALPINE_RELEASE_26
+            revision: REV
+        base:
+          image: base
+          variant: default
+          context: "wener/base:${alpine}"
+        version:
+          scheme: versioned-alpine
+          app: "26.15.1"
+          revision: 0
+        aliases: ["26"]
+        track: { nodejs: "26" }
 
   # Go from the Alpine package; go-builder adds the toolchain on top and follows the same package version.
   - name: go
@@ -424,11 +454,15 @@ images:
           ref: "quay.io/wener/nginx:alpine-3.19.1@sha256:1da7b7845bed8cc54efb93d7289cb89c2bf87656159258a51ed7c0c3e1c449a5"
           context: "wener/nginx:alpine-${alpine}"
         version:
-          scheme: app-alpine
+          # The historical nginx image does not identify an Alpine base revision.
+          scheme: versioned
           app: "8.2.26-r0"
           alpine: "3.19.1"
           revision: 0
         aliases: ["8.2", "8.2-alpine-${alpine}"]
+        retag:
+          tag: "8.2.26-r0"
+          digest: "sha256:88ed6b704d33d049ff4b965a1de8bdd0a73a6507938c0d05d95e641714e07fbe"
       # PHP 8.3+ inherit Alpine from base through nginx; short aliases move to each new canonical tag.
       - name: "8.3"
         build:
@@ -443,11 +477,14 @@ images:
           variant: default
           context: "wener/nginx:alpine-${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "8.3.38-r0"
           revision: 1
         aliases: ["8.3", "8.3-alpine-${alpine}"]
         track: { apk: php83 }
+        retag:
+          tag: "8.3.38-r1-alpine-3.25.1-r1"
+          digest: "sha256:61b8ab30e9bc04ee6e8f3b87fd65df369964e45f2fc4781eb66096eeb6f87834"
       - name: "8.4"
         build:
           dir: php
@@ -461,11 +498,14 @@ images:
           variant: default
           context: "wener/nginx:alpine-${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "8.4.29-r0"
           revision: 1
         aliases: ["8.4", "8.4-alpine-${alpine}"]
         track: { apk: php84 }
+        retag:
+          tag: "8.4.29-r1-alpine-3.25.1-r1"
+          digest: "sha256:4fd922da7aeb189a2815466a34e496a78fdf6b207e72735cb187349aff7dd5c0"
       - name: "8.5"
         build:
           dir: php
@@ -479,11 +519,14 @@ images:
           variant: default
           context: "wener/nginx:alpine-${alpine}"
         version:
-          scheme: app-alpine
+          scheme: versioned-alpine
           app: "8.5.14-r0"
           revision: 1
         aliases: ["8.5", "8.5-alpine-${alpine}"]
         track: { apk: php85 }
+        retag:
+          tag: "8.5.14-r1-alpine-3.25.1-r1"
+          digest: "sha256:16ea82e86e954e177afa207bdb5f505cec78adbaa33df84582995e3384e8e3c4"
 
   # Debian with the TUNA apt mirror; versions follow the official image's point-release tags.
   - name: debian
