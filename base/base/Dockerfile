@@ -17,7 +17,8 @@ LABEL maintainer="wener@wener.me" \
     org.label-schema.license="MIT"
 
 ADD alpine-minirootfs-${ALPINE_RELEASE}-${TARGETARCH}.tar.gz /
-RUN echo ${ALPINE_MIRROR}/v${ALPINE_VERSION}/main > /etc/apk/repositories; \
+RUN set -eu; \
+    echo ${ALPINE_MIRROR}/v${ALPINE_VERSION}/main > /etc/apk/repositories; \
     echo ${ALPINE_MIRROR}/v${ALPINE_VERSION}/community >> /etc/apk/repositories; \
     # minirootfs packages are frozen at the Alpine release; upgrade so a revision rebuild picks up security fixes
     apk upgrade -U --no-cache; \

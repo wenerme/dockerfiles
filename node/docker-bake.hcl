@@ -1,5 +1,5 @@
-variable "VERSION" { default = "26.12.1" }
-variable "ALPINE_RELEASE" { default = "3.24.3" }
+variable "VERSION" { default = "26.15.1" }
+variable "ALPINE_RELEASE" { default = "3.25.1" }
 variable "REV" { default = "0" }
 variable "PNPM_VERSION" { default = "11.28.7" }
 variable "YARN_VERSION" { default = "1.22.22" }
@@ -20,7 +20,7 @@ target "node" {
     YARN_VERSION   = YARN_VERSION
   }
   contexts = {
-    "wener/base:${ALPINE_RELEASE}" = "docker-image://ghcr.io/wenerme/dockerfiles/base:${ALPINE_RELEASE}-r0"
+    "wener/base:${ALPINE_RELEASE}" = "docker-image://ghcr.io/wenerme/dockerfiles/base:${ALPINE_RELEASE}"
   }
   tags = [
     "docker.io/wener/node:${VERSION}-alpine-${ALPINE_RELEASE}-r${REV}",
