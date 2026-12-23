@@ -2,6 +2,8 @@
 
 Node.js from the official musl builds (`unofficial-builds.nodejs.org`) on Alpine, with npm, pnpm and yarn. Full ICU is included.
 
+Both release lines build on the current `wener/base` revision from this repository.
+
 | Tag | Node.js |
 |---|---|
 | `26`, `latest`, `26.<minor>.<patch>` | 26 |
