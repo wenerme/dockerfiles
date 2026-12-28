@@ -21,7 +21,7 @@ images:
         version:
           scheme: alpine
           alpine: "3.25.1"
-          revision: 1
+          revision: 2
         # latest follows base.default; patch and minor aliases stay on their Alpine branch.
         aliases: ["latest", "${alpine}", "${alpine_minor}"]
 
@@ -39,7 +39,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: alpine
-          revision: 1
+          revision: 2
         aliases: ["openrc", "${alpine}-openrc", "${alpine_minor}-openrc"]
 
   # Application container chain: app (openrc services, admin user) -> ssh -> workspace (dev tools, agents).
@@ -59,7 +59,7 @@ images:
           context: "wener/base:${alpine}-openrc"
         version:
           scheme: alpine
-          revision: 1
+          revision: 2
         aliases: ["latest", "${alpine}", "${alpine_minor}"]
       - name: ssh
         build:
@@ -74,7 +74,7 @@ images:
           context: "wener/app:${alpine}"
         version:
           scheme: alpine
-          revision: 1
+          revision: 2
         aliases: ["ssh", "${alpine}-ssh", "${alpine_minor}-ssh"]
       - name: workspace
         build:
@@ -89,7 +89,7 @@ images:
           context: "wener/app:${alpine}-ssh"
         version:
           scheme: alpine
-          revision: 3
+          revision: 4
         aliases: ["workspace", "${alpine}-workspace", "${alpine_minor}-workspace"]
   - name: agent
     variants:
@@ -106,7 +106,7 @@ images:
           context: "wener/base:${alpine}"
         version:
           scheme: alpine
-          revision: 1
+          revision: 2
 
   - name: pdns
     variants:
@@ -147,7 +147,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "26.15.1"
-          revision: 1
+          revision: 2
         aliases: ["26", "${app}", "latest"]
         track: { nodejs: "26" }
         retag:
@@ -168,7 +168,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "24.24.0"
-          revision: 1
+          revision: 2
         aliases: ["24", "${app}"]
         track: { nodejs: "24" }
         retag:
@@ -193,7 +193,7 @@ images:
         version:
           scheme: app-alpine
           app: "0.72.1"
-          revision: 1
+          revision: 2
         aliases: ["${app}", "latest"]
         track: { github: fatedier/frp }
   - name: frpc
@@ -213,7 +213,7 @@ images:
         version:
           scheme: app-alpine
           app: "0.72.1"
-          revision: 1
+          revision: 2
         aliases: ["${app}", "latest"]
         track: { github: fatedier/frp }
   - name: frps
@@ -233,7 +233,7 @@ images:
         version:
           scheme: app-alpine
           app: "0.72.1"
-          revision: 1
+          revision: 2
         aliases: ["${app}", "latest"]
         track: { github: fatedier/frp }
 
@@ -258,7 +258,7 @@ images:
         version:
           scheme: app-alpine
           app: "1.4.5"
-          revision: 1
+          revision: 2
         aliases: ["${app}", "latest"]
         # Keep latest on Bun 1.4 until consumers are ready for the 1.5 behavior changes.
         track: { docker: oven/bun, prefix: "1.4.", suffix: "-alpine" }
@@ -280,7 +280,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "1.5.0"
-          revision: 1
+          revision: 2
         aliases: ["1.5", "${app}"]
         track: { docker: oven/bun, prefix: "1.5.", suffix: "-alpine" }
         retag:
@@ -304,7 +304,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "24.24.0"
-          revision: 1
+          revision: 2
         # Retain the Node 24 line independently of Node 26.
         track: { nodejs: "24" }
         retag:
@@ -325,7 +325,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "26.15.1"
-          revision: 0
+          revision: 1
         aliases: ["26"]
         track: { nodejs: "26" }
 
@@ -436,7 +436,7 @@ images:
         version:
           scheme: app-alpine
           app: "1.30.9-r0"
-          revision: 1
+          revision: 2
         track: { apk: nginx }
 
   - name: php
@@ -479,7 +479,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "8.3.38-r0"
-          revision: 1
+          revision: 2
         aliases: ["8.3", "8.3-alpine-${alpine}"]
         track: { apk: php83 }
         retag:
@@ -500,7 +500,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "8.4.29-r0"
-          revision: 1
+          revision: 2
         aliases: ["8.4", "8.4-alpine-${alpine}"]
         track: { apk: php84 }
         retag:
@@ -521,7 +521,7 @@ images:
         version:
           scheme: versioned-alpine
           app: "8.5.14-r0"
-          revision: 1
+          revision: 2
         aliases: ["8.5", "8.5-alpine-${alpine}"]
         track: { apk: php85 }
         retag:
