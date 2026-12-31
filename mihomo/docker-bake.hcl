@@ -2,6 +2,8 @@ variable "IMAGE_NAME" {
   default = "mihomo"
 }
 variable "VERSION" { default = "" }
+# Make and the version inventory use this pin; direct Bake still requires an explicit VERSION.
+variable "MIHOMO_VERSION" { default = "1.19.22" }
 variable "ALPINE_RELEASE" { default = "" }
 variable "GO_VERSION" { default = "1.25" }
 variable "MIHOMO_REPO" { default = "https://github.com/wenerme/mihomo.git" }

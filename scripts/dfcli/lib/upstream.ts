@@ -58,6 +58,11 @@ export function dockerHubVersion(tags: HubTag[], prefix = '', suffix = ''): stri
 
 export interface UpstreamResult { version?: string; error?: string }
 
+interface GitHubBranchStatus {
+  revision: string;
+  status: 'identical' | 'ahead' | 'behind' | 'diverged';
+}
+
 export interface UpstreamOptions {
   /** Alpine mirror used by the images, so a tracked package is installable when the build runs. */
   alpineMirror: string;
@@ -65,6 +70,7 @@ export interface UpstreamOptions {
 }
 
 const architectures = ['x86_64', 'aarch64'];
+const commitSha = /^[a-f0-9]{40}$/;
 
 /** Looks up tracked versions with per-run caching; failures are returned per variant, never thrown. */
 export class UpstreamResolver {
@@ -109,15 +115,44 @@ export class UpstreamResolver {
     return pkgrel ? found[0]! : found[0]!.replace(/-r\d+$/, '');
   }
 
+  private githubApi(repo: string, endpoint: string): Promise<Response> {
+    const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+    return this.get(`https://api.github.com/repos/${repo}/${endpoint}`, {
+      Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    });
+  }
+
   github(repo: string): Promise<string> {
     return this.cached(`github:${repo}`, async () => {
-      const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
-      const release = await (await this.get(`https://api.github.com/repos/${repo}/releases/latest`, {
-        Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      })).json() as { tag_name?: string };
+      const release = await (await this.githubApi(repo, 'releases/latest')).json() as { tag_name?: string };
       const version = release.tag_name ? releaseVersion(release.tag_name) : undefined;
       if (!version) throw new Error(`github ${repo}: unexpected latest release tag ${JSON.stringify(release.tag_name)}`);
       return version;
+    });
+  }
+
+  githubBranch(repo: string, branch: string, pinned: string): Promise<GitHubBranchStatus> {
+    return this.cached(`github-branch:${repo}:${branch}:${pinned}`, async () => {
+      if (!commitSha.test(pinned)) throw new Error(`github ${repo}: expected a full pinned commit SHA`);
+      const ref = await (await this.githubApi(repo, `git/ref/heads/${encodeURIComponent(branch)}`)).json() as {
+        object?: { type?: string; sha?: string };
+      };
+      const revision = ref.object?.sha;
+      if (ref.object?.type !== 'commit' || !revision || !commitSha.test(revision)) {
+        throw new Error(`github ${repo}: expected a commit at ${branch}`);
+      }
+      if (revision === pinned) return { revision, status: 'identical' };
+
+      // Compare the exact head we just looked up, not a branch that could move between requests.
+      try {
+        const { status } = await (await this.githubApi(repo, `compare/${pinned}...${revision}?per_page=1`)).json() as { status?: unknown };
+        if (status !== 'ahead' && status !== 'behind' && status !== 'diverged') {
+          throw new Error(`unexpected comparison status ${JSON.stringify(status)}`);
+        }
+        return { revision, status };
+      } catch (error) {
+        throw new Error(`${repo} ${branch}@${revision} vs pin ${pinned}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      }
     });
   }
 
