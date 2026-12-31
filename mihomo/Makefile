@@ -1,10 +1,10 @@
 REPO_ROOT ?= $(shell git rev-parse --show-toplevel)
 -include $(REPO_ROOT)/build.mk
 
-# git describe from wenerme/mihomo develop branch
-export VERSION:=1.19.22
-# change MIHOMO_REV to bust docker cache when code updates
-export MIHOMO_REV:=fb5d1f3dae0317d625df9ea1a8394cc4491b87dc
+# Read the single-line Bake defaults so ambient environment variables cannot change a Make build's pin or tag.
+bake_default = $(or $(shell awk -F '"' '$$1 == "variable " && $$2 == "$(1)" && $$3 ~ /default[[:space:]]*=/ { print $$4 }' docker-bake.hcl),$(error missing one-line Bake default for $(1)))
+export VERSION := $(call bake_default,MIHOMO_VERSION)
+export MIHOMO_REV := $(call bake_default,MIHOMO_REV)
 
 print:
 push:
