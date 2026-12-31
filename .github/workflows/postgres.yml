@@ -1,149 +1,123 @@
-name: Postgres
+name: Postgres job ownership verification
 
-# Builds the manifest's build.native images (postgres) on a runner of each architecture: the Rust/C++/DuckDB
-# build is too heavy for QEMU. Manual only; ghcr.yml skips these images.
-#   publish=false: build and run postgres/test.sh on each platform against a registry on the runner.
-#   publish=true (default branch only): build, test, push each platform by digest, then merge them into the
-#   canonical GHCR tag and move its aliases. An existing canonical tag is never rebuilt.
+# This verification ref never publishes. Keep the probe checkout separate from the candidate.
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Push to GHCR after the tests pass (default branch only).
+        description: Must be false on the job ownership verification ref.
         required: true
         type: boolean
         default: false
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ inputs.publish && 'ghcr-publish' || format('postgres-verify-{0}', github.ref) }}
+  group: postgres-job-owner-verify-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  CANDIDATE_SHA: 72fa3fcab20798b794268406f0684b158d564770
+  CANDIDATE_REF: localhost:5000/wenerme/dockerfiles/postgres:18.7-r1
+
 jobs:
-  build:
-    name: Build ${{ matrix.platform }}
+  verify:
+    name: Job ownership ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { platform: linux/amd64, arch: amd64, runner: ubuntu-latest }
-          - { platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
+          - { platform: linux/amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 300
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 270
     steps:
-      - name: Refuse to publish from another branch
-        if: inputs.publish && github.ref_name != github.event.repository.default_branch
+      - name: Require the verification-only ref
+        env:
+          PUBLISH: ${{ inputs.publish }}
         run: |
-          echo "publish=true runs only on ${{ github.event.repository.default_branch }}" >&2
-          exit 1
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = verify/postgres-187r1-job-owner
+          test "$PUBLISH" = false
 
-      - name: Checkout
+      - name: Checkout verification harness
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          path: harness
+
+      - name: Checkout exact candidate
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+          path: candidate
+
+      - name: Record source and runner
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          case "$PLATFORM:$(uname -m)" in linux/amd64:x86_64|linux/arm64:aarch64) ;; *) exit 1 ;; esac
+          printf 'Candidate: `%s`\n\nHarness: `%s`\n\nPlatform: `%s`\n\n' \
+            "$CANDIDATE_SHA" "$GITHUB_SHA" "$PLATFORM" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version-file: package.json
+          bun-version-file: candidate/package.json
 
       - name: Install dependencies
+        working-directory: candidate
         run: bun install --frozen-lockfile
 
-      # The build needs more disk than the runner leaves free.
-      - name: Free disk space
+      - name: Free disk space on the hosted runner
         run: |
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h /
 
-      # Verification target; bound to loopback so nothing outside the runner can read or write it.
-      - name: Start local registry
-        if: ${{ !inputs.publish }}
+      - name: Start loopback registry
         run: docker run -d --name registry -p 127.0.0.1:5000:5000 registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
         with:
-          # BuildKit runs in a container; host networking lets it reach the local registry.
           driver-opts: network=host
 
-      - name: Login to GHCR
-        if: inputs.publish
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and test
-        shell: bash
+      - name: Build and test exact candidate in loopback
+        id: build
         env:
           PLATFORM: ${{ matrix.platform }}
-          PUBLISH: ${{ inputs.publish }}
+        working-directory: candidate
         run: |
           set -euo pipefail
-          mkdir -p digests
-          # Keeps the artifact non-empty so the merge job can always download it.
-          echo "$PLATFORM" > "digests/ran-${PLATFORM//\//-}"
-          if [ "$PUBLISH" = "true" ]; then
-            bun scripts/dfcli/main.ts publish --native --platforms "$PLATFORM" --push --digest-dir digests
-          else
-            bun scripts/dfcli/main.ts publish --native --platforms "$PLATFORM" --verify-registry localhost:5000
-          fi
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          # GITHUB_SHA names the harness. dfcli must label the image with the candidate checkout HEAD.
+          ledger="$RUNNER_TEMP/postgres-job-owner-build.tsv"
+          env -u GITHUB_SHA bun scripts/dfcli/main.ts publish --native --platforms "$PLATFORM" \
+            --verify-registry localhost:5000 -- postgres.default | tee "$ledger"
+          digest=$(awk -F '\t' -v ref="$CANDIDATE_REF" '$1=="verified" && $2=="postgres.default" {
+            split($3, fields, " "); if (fields[1]!=ref) exit 1; print fields[2]; n++
+          } END {if (n!=1) exit 1}' "$ledger")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'image=%s@%s\n' "${CANDIDATE_REF%:*}" "$digest" >> "$GITHUB_OUTPUT"
 
-      - name: Upload platform digests
-        if: inputs.publish
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-digests-${{ matrix.arch }}
-          path: digests/
-          if-no-files-found: error
-          retention-days: 1
-
-  merge:
-    name: Merge platform digests
-    needs: build
-    if: inputs.publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Download platform digests
-        uses: actions/download-artifact@v8
-        with:
-          pattern: native-digests-*
-          merge-multiple: true
-          path: digests
-
-      - name: Merge digests and move aliases
-        run: bun scripts/dfcli/main.ts publish --native --push --merge digests
+      - name: Verify job owners through a legacy extension upgrade
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/postgres-job-owner-receipt.tsv"
+          rc=0
+          bash harness/postgres/postgres/job-owner-test.sh "$IMAGE" "$PLATFORM" "$CANDIDATE_SHA" 180007 2.26.1 2.32.3 | tee "$receipt" || rc=$?
+          {
+            printf 'Loopback candidate: `%s`\n\n```text\n' "$IMAGE"
+            grep -E '^(SOURCE|LEGACY|UPGRADED|OWNER_GATE)\b' "$receipt" || true
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
